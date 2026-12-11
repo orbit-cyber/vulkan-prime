@@ -65,6 +65,14 @@ main{max-width:1180px;margin:auto;padding:22px 18px 70px}
 .meter i{display:block;height:100%;background:var(--green);border-radius:999px;transition:width .6s}
 .meter i.mid{background:var(--amber)} .meter i.low{background:var(--red)}
 .detail{position:sticky;top:128px}
+.seat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.seat{background:#f5f8fb;border:1px dashed var(--line);border-radius:12px;padding:10px;min-height:64px;text-align:left}
+.seat.filled{border-style:solid;background:#fff}
+.seat-name{font-weight:800;display:block}
+.seat-sub{font-size:12px;color:var(--muted)}
+.timer-big{font-size:56px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+.timer-ring{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;margin:6px auto 12px;background:conic-gradient(var(--teal) var(--p,100%),#e7edf3 0)}
+.timer-face{width:118px;height:118px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center;padding:8px}
 @media(max-width:980px){.detail{position:static}}
 .alert{border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px;display:flex;gap:12px;align-items:flex-start}
 .risk{font-weight:900;font-size:20px;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;flex:0 0 auto}
@@ -118,6 +126,8 @@ dialog .dlg{padding:22px}
 <nav class="tabs"><div class="nav-in" role="tablist" aria-label="Main">
   <button class="nav-btn active" data-view="home">Home</button>
   <button class="nav-btn" data-view="class">Live Class</button>
+  <button class="nav-btn" data-view="seat">Seating</button>
+  <button class="nav-btn" data-view="timer">Timer</button>
   <button class="nav-btn" data-view="safe">Safeguarding <span class="tag red" id="alertBadge">3</span></button>
   <button class="nav-btn" data-view="well">Well-being</button>
   <button class="nav-btn" data-view="filter">Filtering</button>
@@ -179,7 +189,9 @@ dialog .dlg{padding:22px}
     <button class="btn small secondary" id="pushBtn">↗ Push lesson website to class</button>
     <button class="btn small secondary" id="broadcastBtn">▣ Broadcast my screen</button>
     <button class="btn small secondary" id="pbiBtn">★ +1 Positive behaviour (all)</button>
+    <button class="btn small secondary" id="randomBtn">🎲 Pick a student at random</button>
   </div>
+  <p id="randomResult" class="card hidden" style="text-align:center;font-weight:800;padding:14px"></p>
   <form class="card" id="addStudentForm" style="margin-bottom:16px">
     <h3 style="margin-top:0">Add a student</h3>
     <div class="row">
@@ -195,9 +207,17 @@ dialog .dlg{padding:22px}
       <label class="field">Current app
         <select id="nsApp"></select></label>
       <label class="field">Focus %<input id="nsFocus" type="number" min="0" max="100" value="75" style="width:90px"></label>
+      <label class="field">Note (optional)<input id="nsNote" maxlength="120" placeholder="e.g. SEND: glasses, left side" autocomplete="off"></label>
       <button class="btn small" type="submit" style="align-self:flex-end">＋ Add student</button>
     </div>
     <p style="font-size:13px;margin:8px 0 0">Tip: add your real class and it stays saved on this device. Use <b>Export class</b> to move it, and <b>Restore demo class</b> on Home to start again.</p>
+    <div class="row" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+      <label class="field" style="flex:1;min-width:220px">Import a roster (CSV or JSON you exported)
+        <input type="file" id="importFile" accept=".csv,.json,application/json,text/csv"></label>
+      <button class="btn small secondary" type="button" id="importBtn" style="align-self:flex-end">⬆ Import &amp; replace class</button>
+      <button class="btn small secondary" type="button" id="sampleCsvBtn" style="align-self:flex-end">⬇ Sample CSV</button>
+    </div>
+    <p style="font-size:13px;margin:6px 0 0;color:var(--muted)">CSV columns: <b>name</b>, device, os, app (app name), focus. A header row is fine and ignored. JSON = a file from <b>Export class</b> — it restores students, alerts, filters and check-ins exactly.</p>
   </form>
   <div class="grid" style="grid-template-columns:1fr 320px" id="classLayout">
     <div><div class="class-grid" id="classGrid"></div><p id="classEmpty" class="card hidden" style="text-align:center;padding:28px">No students yet — add your first above, or restore the demo class from Home.</p></div>
@@ -215,11 +235,53 @@ dialog .dlg{padding:22px}
         </div>
         <label class="field" style="margin-top:14px">Set focus %
           <span class="row"><input id="dFocusRange" type="range" min="0" max="100" value="75" style="flex:1"><b id="dFocusVal">75%</b></span></label>
+        <label class="field" style="margin-top:12px">Note for this student (saved)
+          <textarea id="dNote" rows="2" maxlength="200" placeholder="e.g. SEND: glasses, front-left seat; EHC plan — chunk tasks"></textarea></label>
+        <div class="row" style="margin-top:8px"><button class="btn small secondary" id="dNoteSave">Save note</button><span class="muted" style="font-size:12px" id="dNoteSaved"></span></div>
         <p style="font-size:13px;margin-top:12px" id="dLog"></p>
       </div>
     </aside>
   </div>
   <style>@media(max-width:980px){#classLayout{grid-template-columns:1fr!important}}</style>
+</section>
+
+<!-- SEATING -->
+<section class="view" id="view-seat">
+  <div class="section-h"><div><h2>Seating plan</h2><p>Drag a student onto a seat (or tap a seat, then a student). Randomise shuffles everyone — handy when partners must change. The plan saves on this device.</p></div>
+  <div class="row">
+    <label class="field">Seats (1–40)<input id="seatCount" type="number" min="1" max="40" value="12" style="width:80px"></label>
+    <button class="btn small" id="seatShuffle">🎲 Shuffle everyone</button>
+    <button class="btn small secondary" id="seatClear">Clear plan</button>
+  </div></div>
+  <p id="seatHint" class="muted" style="font-size:13px;margin:0 0 10px">Tip: click a filled seat to pick that student up, then click an empty seat to put them down. Click a student chip in the tray the same way.</p>
+  <div class="card" style="margin-bottom:16px"><h3 style="margin-top:0">Not seated</h3><div id="seatTray" class="row"></div></div>
+  <div class="seat-grid" id="seatGrid"></div>
+</section>
+
+<!-- TIMER -->
+<section class="view" id="view-timer">
+  <div class="section-h"><div><h2>Lesson timer</h2><p>A big, calm countdown for independent work. Pick a length, press start — it beeps and flashes when time is up. (Sound needs a tap first, like every browser.)</p></div></div>
+  <div class="grid cards2">
+    <div class="card" style="text-align:center">
+      <div class="timer-ring" id="timerRing"><div class="timer-face"><div><div class="timer-big" id="timerBig">10:00</div><div class="muted" style="font-size:12px;font-weight:700" id="timerState">ready</div></div></div></div>
+      <div class="row" style="justify-content:center">
+        <button class="btn small" id="timerStart">▶ Start</button>
+        <button class="btn small secondary" id="timerPause">⏸ Pause</button>
+        <button class="btn small secondary" id="timerReset">↺ Reset</button>
+      </div>
+      <p style="font-size:13px">Built for task time, not detention. When it hits zero it beeps three times and pulses — finish your sentence, pens down.</p>
+    </div>
+    <div class="card"><h3 style="margin-top:0">Length</h3>
+      <div class="row" id="timerPresets"></div>
+      <div class="row" style="margin-top:14px">
+        <label class="field">Custom minutes<input id="timerCustom" type="number" min="1" max="180" value="15" style="width:100px"></label>
+        <button class="btn small secondary" id="timerCustomBtn" style="align-self:flex-end">Use custom</button>
+      </div>
+      <h3 style="margin-top:20px">Presets</h3>
+      <p style="font-size:13px">2 min — tidy-up · 5 min — quick write · 10 min — pair task · 15 min — independent work · 20 min — quiet reading · 30 min — project block.</p>
+      <p style="font-size:13px;color:var(--muted)">Tip: start a 40-minute lesson from Live Class and run one of these inside it for each task.</p>
+    </div>
+  </div>
 </section>
 
 <!-- SAFEGUARDING -->
@@ -423,7 +485,7 @@ function loadState(){
   return null;
 }
 function saveState(){
-  try{localStorage.setItem(LS_KEY,JSON.stringify({students,alerts,cats,blocked,aiRows,checkins}));}catch(e){}
+  try{localStorage.setItem(LS_KEY,JSON.stringify({students,alerts,cats,blocked,aiRows,checkins,seats,seatCount}));}catch(e){}
 }
 const saved=loadState();
 let students = (saved&&saved.students&&saved.students.length)?saved.students:structuredClone(DEMO_STUDENTS);
@@ -432,6 +494,9 @@ let cats = (saved&&saved.cats&&saved.cats.length)?saved.cats:structuredClone(DEM
 let blocked = (saved&&saved.blocked)?saved.blocked:[];
 let aiRows = (saved&&saved.aiRows&&saved.aiRows.length)?saved.aiRows:structuredClone(DEMO_AI);
 let checkins = (saved&&saved.checkins)?saved.checkins:[];
+let seats = (saved&&saved.seats&&typeof saved.seats==='object')?saved.seats:{};
+let seatCount = (saved&&saved.seatCount)?saved.seatCount:12;
+students.forEach(s=>{if(s.note==null)s.note='';});
 let nextStuId = Math.max(12,...students.map(s=>s.id||0))+1;
 let nextAlertId = Math.max(4,...alerts.map(a=>a.id||0))+1;
 let selected=null, focusMode=false, frozenAll=false, lessonLeft=null, lessonTimer=null;
@@ -454,7 +519,8 @@ function renderClass(){
       </div>
       <div class="tile-body"><b>${s.name}</b> <span class="tag grey">${s.os}</span> <span class="tag amber">★ ${s.pbi||0}</span>
         <div class="meter"><i class="${focusClass(s.focus)}" style="width:${s.focus}%"></i></div>
-        <span style="font-size:12px;color:var(--muted)">Focus ${s.focus}% · ${s.device}${ago!==null&&ago>60?' · seen '+Math.round(ago/60)+'m ago':''}</span></div></button>`;
+        <span style="font-size:12px;color:var(--muted)">Focus ${s.focus}% · ${s.device}${ago!==null&&ago>60?' · seen '+Math.round(ago/60)+'m ago':''}</span>
+        ${s.note?`<div style="font-size:12px;margin-top:4px;background:#fef9ec;border:1px solid #f5e3b3;border-radius:8px;padding:5px 8px">📝 ${s.note}</div>`:''}</div></button>`;
   }).join('');
   $$('#classGrid .tile').forEach(t=>t.addEventListener('click',()=>selectStudent(+t.dataset.stu)));
   const avg=students.length?Math.round(students.reduce((a,s)=>a+s.focus,0)/students.length):0;
@@ -474,18 +540,36 @@ function selectStudent(id){
   $('#dMeta').innerHTML=`<b>${s.device}</b> (${s.os}) · Focus <b>${s.focus}%</b> · ★ ${s.pbi||0} PBIs<br>Now: <b>${a}</b> — ${t}${s.off?'<br><span class="tag red" style="margin-top:6px">Off-task tab open</span>':''}${s.frozen?'<br><span class="tag" style="margin-top:6px;background:#e8f6f6">❄ Frozen by you</span>':''}`;
   $('#dActions').classList.remove('hidden');
   $('#dFreezeBtn').textContent=s.frozen?'❄ Unfreeze them':'❄ Freeze them';
+  const noteEl=$('#dNote'); if(noteEl){noteEl.value=s.note||''; const sv=$('#dNoteSaved'); if(sv)sv.textContent='';}
   const range=$('#dFocusRange'); if(range){range.value=s.focus;$('#dFocusVal').textContent=s.focus+'%';}
   $('#dLog').textContent='Recent: '+(s.off?'Opened an off-task tab recently; returned once.':'On task for the last 10 minutes. Last PBI today at '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'.');
 }
 $('#dFocus')?.addEventListener('click',()=>{const s=students.find(x=>x.id===selected);if(s){s.off=false;s.app=0;s.focus=Math.min(98,s.focus+18);saveState();renderClass();selectStudent(s.id);toast(s.name+' locked to the lesson app.');}});
 $('#dMsg')?.addEventListener('click',()=>{const s=students.find(x=>x.id===selected);if(s){s.lastSeen=Date.now();saveState();toast('“Eyes on task, please — shout if you\'re stuck.” sent privately to '+s.name+'.');renderClass();}});
 $('#dFreezeBtn')?.addEventListener('click',()=>{const s=students.find(x=>x.id===selected);if(s){s.frozen=!s.frozen;saveState();renderClass();selectStudent(s.id);toast(s.frozen?s.name+'s screen frozen. They can see you froze it.':s.name+' unfrozen.');}});
-$('#dRemoveBtn')?.addEventListener('click',()=>{const s=students.find(x=>x.id===selected);if(!s)return;if(!confirm('Remove '+s.name+' from this class? Their PBIs and alerts stay in the logs.'))return;students=students.filter(x=>x.id!==s.id);selected=null;$('#dActions').classList.add('hidden');$('#dName').textContent='Pick a student';$('#dMeta').textContent='Tap any tile to see device, current app, focus trend and recent activity — plus one-tap controls for that student only.';saveState();renderClass();toast(s.name+' removed from the class.');});
+$('#dRemoveBtn')?.addEventListener('click',()=>{const s=students.find(x=>x.id===selected);if(!s)return;if(!confirm('Remove '+s.name+' from this class? Their PBIs and alerts stay in the logs.'))return;students=students.filter(x=>x.id!==s.id);Object.keys(seats).forEach(k=>{if(seats[k]===s.id)delete seats[k];});selected=null;$('#dActions').classList.add('hidden');$('#dName').textContent='Pick a student';$('#dMeta').textContent='Tap any tile to see device, current app, focus trend and recent activity — plus one-tap controls for that student only.';saveState();renderClass();renderSeats();toast(s.name+' removed from the class.');});
 $('#dFocusRange')?.addEventListener('input',e=>{const s=students.find(x=>x.id===selected);if(!s)return;$('#dFocusVal').textContent=e.target.value+'%';});
 $('#dFocusRange')?.addEventListener('change',e=>{const s=students.find(x=>x.id===selected);if(!s)return;s.focus=+e.target.value;saveState();renderClass();toast(s.name+'s focus set to '+s.focus+'%.');});
 function addPbi(s){s.pbi=(s.pbi||0)+1;saveState();renderClass();}
 $('#dPbi')?.addEventListener('click',()=>{const s=students.find(x=>x.id===selected);if(s){addPbi(s);toast('★ Positive behaviour logged for '+s.name+' ('+s.pbi+' today).');}});
 $('#pbiBtn').addEventListener('click',()=>{students.forEach(s=>addPbi(s));toast('★ +1 PBI for the whole class ('+students.length+' students). Positives first.');});
+$('#randomBtn')?.addEventListener('click',()=>{
+  if(!students.length){toast('No students yet.');return;}
+  const el=$('#randomResult'); el.classList.remove('hidden');
+  let ticks=0;
+  const iv=setInterval(()=>{
+    const s=students[Math.floor(Math.random()*students.length)];
+    el.textContent='🎲 '+s.name+' …';
+    if(++ticks>=14){clearInterval(iv);el.textContent='🎲 It\'s '+s.name+'! ('+s.device+' · ★ '+(s.pbi||0)+' PBIs)';selectStudent(s.id);toast('Random picker landed on '+s.name+'.');}
+  },80);
+});
+$('#dNoteSave')?.addEventListener('click',()=>{
+  const s=students.find(x=>x.id===selected); if(!s)return;
+  s.note=($('#dNote').value||'').trim().slice(0,200);
+  saveState(); renderClass();
+  const sv=$('#dNoteSaved'); if(sv)sv.textContent='Saved '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'.';
+  toast('Note saved for '+s.name+'.');
+});
 
 /* add a student / export / restore demo */
 $('#nsApp').innerHTML=APPS_WORK.map((a,i)=>`<option value="${i}">${a[0]}</option>`).join('');
@@ -493,21 +577,101 @@ $('#addStudentForm').addEventListener('submit',e=>{
   e.preventDefault();
   const name=$('#nsName').value.trim(); if(!name)return;
   const [device,os]=$('#nsDevice').value.split('|');
-  students.push({id:nextStuId++,name,device,os,app:+$('#nsApp').value,focus:Math.max(0,Math.min(100,+$('#nsFocus').value||75)),pbi:0,frozen:false,off:false,lastSeen:Date.now()});
-  saveState(); renderClass(); fillStudentOptions('#afStudent'); fillStudentOptions('#aiStudent');
-  $('#nsName').value=''; $('#nsName').focus();
+  students.push({id:nextStuId++,name,device,os,app:+$('#nsApp').value,focus:Math.max(0,Math.min(100,+$('#nsFocus').value||75)),pbi:0,frozen:false,off:false,lastSeen:Date.now(),note:($('#nsNote').value||'').trim().slice(0,200)});
+  saveState(); renderClass(); renderSeats(); fillStudentOptions('#afStudent'); fillStudentOptions('#aiStudent');
+  $('#nsName').value=''; $('#nsNote').value=''; $('#nsName').focus();
   toast(name+' added to your class and saved.');
 });
 $('#exportBtn').addEventListener('click',()=>{
-  const blob=new Blob([JSON.stringify({class:'Vulkan Prime — Year 9, Room 214',exportedAt:new Date().toISOString(),students,alerts,cats,blocked,aiRows,checkins},null,2)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify({class:'Vulkan Prime — Year 9, Room 214',exportedAt:new Date().toISOString(),version:2,students,alerts,cats,blocked,aiRows,checkins,seats,seatCount},null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vulkan-prime-class.json';a.click();URL.revokeObjectURL(a.href);
   toast('Class exported as vulkan-prime-class.json — your list now lives wherever you put that file.');
 });
+
+/* ---- roster import (CSV of names, or a JSON export) ---- */
+function parseCsv(text){
+  const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i],next=text[i+1];
+    if(q){ if(ch==='"'&&next==='"'){cell+='"';i++;} else if(ch==='"'){q=false;} else cell+=ch; }
+    else if(ch==='"')q=true;
+    else if(ch===','){row.push(cell);cell='';}
+    else if(ch==='\n'||ch==='\r'){ if(ch==='\r'&&next==='\n')i++; row.push(cell);cell=''; if(row.some(c=>String(c).trim()!==''))rows.push(row); row=[]; }
+    else cell+=ch;
+  }
+  if(cell!==''||row.length){row.push(cell); if(row.some(c=>String(c).trim()!==''))rows.push(row);}
+  return rows;
+}
+function appIndexForName(name){
+  if(!name)return 0;
+  const n=String(name).trim().toLowerCase();
+  const i=APPS_WORK.findIndex(a=>a[0].toLowerCase()===n||a[0].toLowerCase().includes(n)||n.includes(a[0].toLowerCase().split('—')[0].trim()));
+  return i>=0?i:0;
+}
+function studentFromRow(r){
+  const get=k=>{const v=r[k];return v==null?'':String(v).trim();};
+  const name=get('name')||get('student')||get('fullname');
+  if(!name||/^name$/i.test(name))return null;
+  const device=get('device')||'Chromebook', os=get('os')||get('platform')||'Chrome OS';
+  const focusRaw=parseInt(get('focus'),10);
+  return {name,device,os,app:appIndexForName(get('app')),focus:isNaN(focusRaw)?75:Math.max(0,Math.min(100,focusRaw)),pbi:0,frozen:false,off:false,lastSeen:Date.now(),note:get('note').slice(0,200)};
+}
+function applyImportedState(data){
+  if(!data||!Array.isArray(data.students)||!data.students.length)throw new Error('No students in that file.');
+  const byId={};
+  students=data.students.map(s=>{const o={id:s.id,name:String(s.name||'Student').slice(0,40),device:String(s.device||'Chromebook'),os:String(s.os||'Chrome OS'),app:+s.app||0,focus:Math.max(0,Math.min(100,+s.focus||75)),pbi:+s.pbi||0,frozen:!!s.frozen,off:!!s.off,lastSeen:s.lastSeen||Date.now(),note:String(s.note||'').slice(0,200)};byId[o.id]=o;return o;});
+  alerts=Array.isArray(data.alerts)?data.alerts.filter(a=>a&&a.title):structuredClone(DEMO_ALERTS);
+  cats=(Array.isArray(data.cats)&&data.cats.length)?data.cats:structuredClone(DEMO_CATS);
+  blocked=Array.isArray(data.blocked)?data.blocked:[];
+  aiRows=Array.isArray(data.aiRows)?data.aiRows:structuredClone(DEMO_AI);
+  checkins=Array.isArray(data.checkins)?data.checkins:[];
+  seats=(data.seats&&typeof data.seats==='object')?data.seats:{};
+  seatCount=Math.max(1,Math.min(40,+data.seatCount||Math.max(12,students.length)));
+  nextStuId=Math.max(12,...students.map(s=>s.id||0))+1;
+  nextAlertId=Math.max(4,...alerts.map(a=>a.id||0))+1;
+  selected=null;
+  /* keep seat assignments pointing at imported student ids */
+  Object.keys(seats).forEach(k=>{if(!byId[seats[k]])delete seats[k];});
+}
+$('#sampleCsvBtn').addEventListener('click',()=>{
+  const sample='name,device,os,app,focus\nSamira H.,Chromebook,Chrome OS,Google Docs,80\nTom W.,iPad,iOS,BBC Bitesize,65\nPriya K.,Windows laptop,Windows,Scratch,72\n';
+  const blob=new Blob([sample],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vulkan-prime-roster-sample.csv';a.click();URL.revokeObjectURL(a.href);
+});
+$('#importBtn').addEventListener('click',async()=>{
+  const file=$('#importFile').files&&$('#importFile').files[0];
+  if(!file){toast('Choose a CSV or JSON file first.');return;}
+  if(!confirm('Importing replaces your current class, alerts, filters and seating plan. Continue?'))return;
+  try{
+    const text=await file.text();
+    const isJson=/\.json$/i.test(file.name)||/^\s*\{/.test(text);
+    if(isJson){
+      applyImportedState(JSON.parse(text));
+    }else{
+      const rows=parseCsv(text); if(!rows.length)throw new Error('That CSV looks empty.');
+      const header=rows[0].map(h=>String(h).trim().toLowerCase().replace(/\s+/g,''));
+      const hasHeader=header.includes('name')||header.includes('student');
+      const keys=hasHeader?header:['name','device','os','app','focus'];
+      const body=hasHeader?rows.slice(1):rows;
+      const made=[];
+      body.forEach(r=>{const obj={};keys.forEach((k,i)=>obj[k]=r[i]);const s=studentFromRow(obj);if(s)made.push(s);});
+      if(!made.length)throw new Error('No student names found in that CSV.');
+      students=made.map((s,i)=>({...s,id:i+1}));
+      alerts=structuredClone(DEMO_ALERTS);cats=structuredClone(DEMO_CATS);blocked=[];aiRows=structuredClone(DEMO_AI);checkins=[];seats={};
+      seatCount=Math.max(12,students.length);
+      nextStuId=students.length+1;nextAlertId=5;selected=null;
+    }
+    saveState();renderClass();renderSeats();renderAlerts();updateAlertCounts();renderFilters();renderBlocked();renderAiLog();renderCheckins();
+    fillStudentOptions('#afStudent');fillStudentOptions('#aiStudent');
+    $('#dActions').classList.add('hidden');$('#dName').textContent='Pick a student';
+    toast('Imported '+students.length+' students — saved on this device.');
+  }catch(err){toast('Import failed: '+err.message);}
+});
 $('#resetDemoBtn').addEventListener('click',()=>{
   if(!confirm('Restore the 12-student demo class? Your saved class, alerts and filters on this device will be replaced.'))return;
-  students=structuredClone(DEMO_STUDENTS);alerts=structuredClone(DEMO_ALERTS);cats=structuredClone(DEMO_CATS);blocked=[];aiRows=structuredClone(DEMO_AI);checkins=[];
+  students=structuredClone(DEMO_STUDENTS);alerts=structuredClone(DEMO_ALERTS);cats=structuredClone(DEMO_CATS);blocked=[];aiRows=structuredClone(DEMO_AI);checkins=[];seats={};seatCount=12;
   nextStuId=13;nextAlertId=5;selected=null;saveState();
-  $('#dActions').classList.add('hidden');renderClass();renderAlerts();updateAlertCounts();renderFilters();renderBlocked();renderAiLog();renderCheckins();fillStudentOptions('#afStudent');fillStudentOptions('#aiStudent');
+  $('#dActions').classList.add('hidden');renderClass();renderSeats();renderAlerts();updateAlertCounts();renderFilters();renderBlocked();renderAiLog();renderCheckins();fillStudentOptions('#afStudent');fillStudentOptions('#aiStudent');
   toast('Demo class restored and saved.');
 });
 
@@ -639,8 +803,115 @@ $('#checkinBtn').addEventListener('click',()=>{
 });
 renderCheckins();
 
+/* ---------- seating plan ---------- */
+let seatPick=null; /* student id picked up, waiting for a seat click */
+function seatedIds(){return new Set(Object.values(seats));}
+function renderSeats(){
+  const sc=$('#seatCount'); if(sc&&document.activeElement!==sc)sc.value=seatCount;
+  const seated=seatedIds();
+  const unseated=students.filter(s=>!seated.has(s.id));
+  $('#seatTray').innerHTML=unseated.length?unseated.map(s=>`<button type="button" class="btn small secondary ${seatPick===s.id?'amber':''}" data-seatpick="${s.id}">↕ ${s.name}</button>`).join(''):'<span class="muted" style="font-size:13px">Everyone is seated 🎉</span>';
+  $$('#seatTray [data-seatpick]').forEach(b=>b.addEventListener('click',()=>{
+    const id=+b.dataset.seatpick;
+    seatPick = seatPick===id?null:id;
+    renderSeats();
+  }));
+  let html='';
+  for(let i=1;i<=seatCount;i++){
+    const sid=seats[i];
+    const stu=sid?students.find(s=>s.id===sid):null;
+    html+=`<button type="button" class="seat ${stu?'filled':''}" data-seat="${i}">
+      <span class="seat-sub">Seat ${i}</span>
+      ${stu?`<span class="seat-name">${stu.name}</span><span class="seat-sub">${stu.device} · ★ ${stu.pbi||0}${stu.note?' · 📝':''}</span>`:'<span class="seat-sub">empty</span>'}
+    </button>`;
+  }
+  $('#seatGrid').innerHTML=html;
+  $$('#seatGrid .seat').forEach(el=>el.addEventListener('click',()=>{
+    const seat=el.dataset.seat;
+    const current=seats[seat];
+    if(seatPick!=null){
+      if(current&&current!==seatPick){
+        /* swap */
+        const prevSeat=Object.keys(seats).find(k=>seats[k]===seatPick);
+        if(prevSeat!=null)seats[prevSeat]=current; else delete seats[seat];
+        seats[seat]=seatPick;
+      }else{
+        seats[seat]=seatPick;
+      }
+      seatPick=null;
+    }else if(current!=null){
+      delete seats[seat];
+      seatPick=current;
+    }
+    saveState(); renderSeats();
+  }));
+}
+$('#seatCount')?.addEventListener('change',e=>{
+  seatCount=Math.max(1,Math.min(40,+e.target.value||12));
+  Object.keys(seats).forEach(k=>{if(+k>seatCount)delete seats[k];});
+  saveState(); renderSeats();
+});
+$('#seatShuffle')?.addEventListener('click',()=>{
+  if(!students.length){toast('No students yet.');return;}
+  const ids=students.map(s=>s.id);
+  for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}
+  seats={};
+  ids.slice(0,seatCount).forEach((id,i)=>{seats[i+1]=id;});
+  seatPick=null; saveState(); renderSeats();
+  toast('Shuffled — '+Math.min(ids.length,seatCount)+' seated, '+(ids.length>seatCount?ids.length-seatCount:0)+' left in the tray.');
+});
+$('#seatClear')?.addEventListener('click',()=>{seats={};seatPick=null;saveState();renderSeats();toast('Seating plan cleared.');});
+
+/* ---------- lesson timer ---------- */
+let timerTotal=600,timerLeft=600,timerInt=null,timerCtx=null;
+function fmtTime(sec){sec=Math.max(0,sec);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
+function paintTimer(){
+  const big=$('#timerBig'),ring=$('#timerRing'),st=$('#timerState');
+  if(big)big.textContent=fmtTime(timerLeft);
+  if(ring)ring.style.setProperty('--p',(timerTotal?Math.max(0,timerLeft/timerTotal*100):100)+'%');
+  if(st)st.textContent=timerInt?(timerLeft<=0?'time up!':'running'):'ready';
+}
+function beep(times){
+  try{
+    timerCtx=timerCtx||new (window.AudioContext||window.webkitAudioContext)();
+    let t=timerCtx.currentTime;
+    for(let i=0;i<times;i++){
+      const o=timerCtx.createOscillator(),g=timerCtx.createGain();
+      o.type='sine';o.frequency.value=880;
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.25,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.35);
+      o.connect(g).connect(timerCtx.destination);o.start(t);o.stop(t+0.4);t+=0.45;
+    }
+  }catch(e){}
+}
+function stopTimer(){if(timerInt){clearInterval(timerInt);timerInt=null;}}
+$('#timerPresets').innerHTML=[2,5,10,15,20,30].map(m=>`<button class="btn small secondary" data-timer-min="${m}">${m} min</button>`).join('');
+$$('#timerPresets [data-timer-min]').forEach(b=>b.addEventListener('click',()=>{
+  stopTimer();timerTotal=timerLeft=(+b.dataset.timerMin)*60;paintTimer();toast(b.dataset.timerMin+'-minute timer set. Press Start.');
+}));
+$('#timerCustomBtn')?.addEventListener('click',()=>{
+  const m=Math.max(1,Math.min(180,+$('#timerCustom').value||15));
+  stopTimer();timerTotal=timerLeft=m*60;paintTimer();toast('Custom timer set to '+m+' minutes.');
+});
+$('#timerStart')?.addEventListener('click',()=>{
+  if(timerInt)return;
+  if(timerLeft<=0)timerLeft=timerTotal;
+  try{timerCtx=timerCtx||new (window.AudioContext||window.webkitAudioContext)();if(timerCtx.state==='suspended')timerCtx.resume();}catch(e){}
+  timerInt=setInterval(()=>{
+    timerLeft--;paintTimer();
+    if(timerLeft<=0){
+      stopTimer();timerLeft=0;paintTimer();beep(3);
+      const ring=$('#timerRing');if(ring){ring.style.transition='transform .5s';ring.style.transform='scale(1.06)';setTimeout(()=>ring.style.transform='',600);}
+      toast('⏰ Time up — pens down!');
+    }
+  },1000);
+  paintTimer();
+});
+$('#timerPause')?.addEventListener('click',()=>{stopTimer();paintTimer();});
+$('#timerReset')?.addEventListener('click',()=>{stopTimer();timerLeft=timerTotal;paintTimer();});
+paintTimer();
+
 /* init */
-renderClass(); renderAlerts(); updateAlertCounts(); renderFilters(); renderBlocked(); renderAiLog(); renderLeader();
+renderClass(); renderSeats(); renderAlerts(); updateAlertCounts(); renderFilters(); renderBlocked(); renderAiLog(); renderLeader();
 fillStudentOptions('#afStudent'); fillStudentOptions('#aiStudent');
 saveState();
 </script>
