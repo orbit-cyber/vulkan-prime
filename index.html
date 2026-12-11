@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vulkan Prime — Classroom, improved from Impero Education</title>
+<meta name="description" content="Vulkan Prime: a simpler, privacy-first classroom management and safeguarding concept built from research into Impero Education / Ativion.">
+<style>
+:root{
+  --ink:#14202e; --muted:#68788a; --bg:#eef2f6; --card:#ffffff; --line:#dbe4ee;
+  --navy:#101d2b; --teal:#0fa3a3; --teal-dark:#077b7d; --amber:#f5a524; --red:#e5484d;
+  --green:#2f9e6e; --violet:#7c5cff; --radius:18px;
+  box-shadow:0 10px 30px rgba(16,29,43,.08);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:var(--teal-dark)}
+button{font:inherit;cursor:pointer}
+.topbar{background:var(--navy);color:#fff;position:sticky;top:0;z-index:20}
+.topbar-in{max-width:1180px;margin:auto;display:flex;align-items:center;gap:16px;padding:12px 18px}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--teal),var(--amber));display:grid;place-items:center;font-weight:900;color:#10202e;font-size:20px}
+.brand b{font-size:18px;letter-spacing:.2px}.brand span{display:block;font-size:12px;color:#a9bccf}
+.topbar .spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);padding:7px 11px;border-radius:999px;font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;background:#43e08a;box-shadow:0 0 0 4px rgba(67,224,138,.18)}
+nav.tabs{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:64px;z-index:19}
+.nav-in{max-width:1180px;margin:auto;display:flex;gap:6px;padding:10px 18px;overflow-x:auto}
+.nav-btn{border:0;background:transparent;padding:9px 13px;border-radius:999px;font-weight:700;color:#425468;white-space:nowrap}
+.nav-btn.active{background:var(--ink);color:#fff}
+.nav-btn .new{background:var(--amber);color:#221600;font-size:10px;padding:2px 6px;border-radius:999px;margin-left:6px;vertical-align:2px}
+main{max-width:1180px;margin:auto;padding:22px 18px 70px}
+.view{display:none}.view.active{display:block}
+.hero{background:linear-gradient(120deg,#101d2b,#123a4a 55%,#0b6b6e);color:#fff;border-radius:24px;padding:30px;overflow:hidden;position:relative}
+.hero:after{content:"";position:absolute;right:-70px;top:-70px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(245,165,36,.55),rgba(245,165,36,0) 65%)}
+.hero h1{font-size:clamp(28px,5vw,46px);line-height:1.05;margin:8px 0 12px;max-width:720px}
+.hero p{color:#c7d7e6;max-width:720px;line-height:1.6}
+.kicker{color:#7ee0da;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:800;background:var(--teal);color:#fff}
+.btn.secondary{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.amber{background:var(--amber);color:#241800}
+.btn.ghost{background:transparent;color:var(--teal-dark);padding:6px 8px}
+.btn.small{padding:7px 10px;font-size:13px;border-radius:9px}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:16px}
+.cards4{grid-template-columns:repeat(4,1fr)} .cards3{grid-template-columns:repeat(3,1fr)} .cards2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:900px){.cards4,.cards3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.cards4,.cards3,.cards2{grid-template-columns:1fr} nav.tabs{top:64px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--box-shadow)}
+.card h3{margin:0 0 8px}.card p{color:var(--muted);line-height:1.55;margin:6px 0}
+.stat-n{font-size:32px;font-weight:900}.stat-l{color:var(--muted);font-size:13px;font-weight:700}
+.section-h{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin:28px 0 14px;flex-wrap:wrap}
+.section-h h2{margin:0;font-size:26px}.section-h p{margin:4px 0 0;color:var(--muted)}
+.tag{display:inline-block;padding:3px 8px;border-radius:999px;background:#e8f6f6;color:var(--teal-dark);font-size:12px;font-weight:800}
+.tag.amber{background:#fef0d3;color:#8a5a00}.tag.red{background:#fde8e8;color:#a61e22}.tag.grey{background:#edf1f5;color:#52657a}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.class-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;text-align:left;padding:0;width:100%}
+.tile.sel{outline:3px solid var(--teal)}
+.screen{height:118px;padding:12px;position:relative;color:#fff;background:linear-gradient(135deg,#274b63,#0b6b6e)}
+.screen .bar{display:flex;gap:5px}.screen .bar i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.75);display:block}
+.screen .app{font-weight:900;font-size:15px;margin-top:10px}.screen .title{font-size:12px;opacity:.9;line-height:1.35}
+.tile-body{padding:12px 14px}
+.meter{height:8px;background:#e7edf3;border-radius:999px;overflow:hidden;margin:8px 0 4px}
+.meter i{display:block;height:100%;background:var(--green);border-radius:999px;transition:width .6s}
+.meter i.mid{background:var(--amber)} .meter i.low{background:var(--red)}
+.detail{position:sticky;top:128px}
+@media(max-width:980px){.detail{position:static}}
+.alert{border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px;display:flex;gap:12px;align-items:flex-start}
+.risk{font-weight:900;font-size:20px;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;flex:0 0 auto}
+.risk.high{background:#fde8e8;color:#b4232a}.risk.med{background:#fef0d3;color:#946200}.risk.low{background:#e7f6ee;color:#16794c}
+.ctx{background:#f5f8fb;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:13px;color:#3d5269;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.toggle{width:48px;height:27px;border-radius:999px;border:0;background:#cbd5df;position:relative;flex:0 0 auto}
+.toggle:after{content:"";position:absolute;width:21px;height:21px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+.toggle.on{background:var(--teal)} .toggle.on:after{left:24px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:16px}
+.bars .b{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.bars .col{width:100%;max-width:34px;background:linear-gradient(180deg,var(--teal),#0b6b6e);border-radius:8px 8px 0 0}
+.progress-now{font-variant-numeric:tabular-nums}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.research article{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin-bottom:16px}
+.research h2{margin:22px 0 10px;font-size:24px}.research h3{margin:18px 0 8px}
+.research p,.research li{line-height:1.65;color:#33475e}
+.research ul{margin:6px 0 6px 18px;padding:0}
+.toc{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.toc a{background:#fff;border:1px solid var(--line);padding:8px 12px;border-radius:999px;text-decoration:none;font-weight:700;font-size:13px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:20px}
+input,select{font:inherit;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:#fff}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-in">
+  <div class="logo">V</div>
+  <div class="brand"><b>Vulkan Prime</b><span>Classroom tools, forged simpler</span></div>
+  <div class="spacer"></div>
+  <span class="pill"><span class="dot"></span> Year 9 · Room 214 · Live</span>
+  <span class="pill progress-now" id="lessonClock">Lesson: not started</span>
+</div></header>
+
+<nav class="tabs"><div class="nav-in" role="tablist" aria-label="Main">
+  <button class="nav-btn active" data-view="home">Home</button>
+  <button class="nav-btn" data-view="class">Live Class</button>
+  <button class="nav-btn" data-view="safe">Safeguarding <span class="tag red" id="alertBadge">3</span></button>
+  <button class="nav-btn" data-view="well">Well-being</button>
+  <button class="nav-btn" data-view="filter">Filtering</button>
+  <button class="nav-btn" data-view="research">Impero Research<span class="new">NEW</span></button>
+</div></nav>
+
+<main>
+<!-- HOME -->
+<section class="view active" id="view-home">
+  <div class="hero">
+    <div class="kicker">Built from the Impero Education research</div>
+    <h1>The classroom console Impero grew into — minus the clutter.</h1>
+    <p>Vulkan Prime takes what Impero / Ativion proved schools need — live screen visibility, filtering, safeguarding flags and well-being tracking across Windows, Chrome OS, macOS and iPad — and rebuilds it around one-tap lessons, risk-scored alerts instead of noisy keywords, and privacy students can actually see.</p>
+    <div class="row" style="position:relative;z-index:2">
+      <button class="btn amber" id="startLessonTop">▶ Start lesson</button>
+      <button class="btn secondary" data-goto="class">See the live class</button>
+      <button class="btn secondary" data-goto="research">Read the Impero research</button>
+    </div>
+  </div>
+
+  <div class="section-h"><div><h2>Today at a glance</h2><p>Live demo data — it updates while you watch.</p></div></div>
+  <div class="grid cards4">
+    <div class="card"><div class="stat-l">Students online</div><div class="stat-n" id="statOnline">12<span style="font-size:18px;color:var(--muted)">/12</span></div><p>Chromebooks, iPads, Windows &amp; Mac in one view — just like Education Pro.</p></div>
+    <div class="card"><div class="stat-l">Average focus</div><div class="stat-n" id="statFocus">—</div><p>Real-time attention estimate per student. Focus mode can lock everyone to the lesson.</p></div>
+    <div class="card"><div class="stat-l">Safeguarding alerts</div><div class="stat-n" id="statAlerts">3</div><p>Risk-scored with context, not a raw keyword hit list.</p></div>
+    <div class="card"><div class="stat-l">Positive behaviours today</div><div class="stat-n" id="statPbi">0</div><p>PBIs logged — the positive-first side Impero built into StudentKeeper.</p></div>
+  </div>
+
+  <div class="section-h"><div><h2>What the research changed</h2><p>Seven improvements, drawn directly from <a href="#" data-goto="research">RESEARCH_IMPERO.md</a> wired into this app.</p></div></div>
+  <div class="grid cards3">
+    <div class="card"><span class="tag">01 · Simpler UX</span><h3 style="margin-top:10px">One-tap lesson controls</h3><p>Impero's deep console menus become Start lesson, Focus and Freeze buttons that work from the front of the room.</p><button class="btn small" data-goto="class">Try it in Live Class</button></div>
+    <div class="card"><span class="tag">02 · Fewer false alerts</span><h3 style="margin-top:10px">Risk scores, not keywords</h3><p>Keyword detection flagged constantly. Vulkan Prime shows a 0–100 risk score plus the surrounding context, so safeguarding leads see what matters.</p><button class="btn small" data-goto="safe">See scored alerts</button></div>
+    <div class="card"><span class="tag">03 · Privacy by design</span><h3 style="margin-top:10px">Visible when viewed</h3><p>Every student tile shows a “Teacher viewing” indicator. Ativion still lists its family portal as “coming soon” — here transparency is built in.</p><button class="btn small" data-goto="research">Why it matters</button></div>
+    <div class="card"><span class="tag">04 · AI visibility</span><h3 style="margin-top:10px">Prompts + responses logged</h3><p>StudentKeeper's newest feature — capturing what students type into AI tools — is day-one here, readable by safeguarding staff.</p><button class="btn small" data-goto="safe">Open the AI log</button></div>
+    <div class="card"><span class="tag">05 · Positive first</span><h3 style="margin-top:10px">Well-being &amp; PBIs up front</h3><p>Positive Behaviour Indicators, check-ins and engagement trends get equal billing with blocking and monitoring.</p><button class="btn small" data-goto="well">Open Well-being</button></div>
+    <div class="card"><span class="tag">06 · Follows the student</span><h3 style="margin-top:10px">BYOD-friendly filtering</h3><p>Policies follow the student login across managed and personal devices — on-premise appliance plus cloud, like ContentKeeper, but in one toggle board.</p><button class="btn small" data-goto="filter">Try the filters</button></div>
+  </div>
+
+  <div class="section-h"><div><h2>Impero / Ativion vs Vulkan Prime</h2><p>The short version of the research, side by side.</p></div><button class="btn secondary small" data-goto="research">Full research notes</button></div>
+  <div class="card" style="overflow-x:auto">
+    <table><thead><tr><th>Area</th><th>Impero → Ativion today</th><th>Vulkan Prime</th></tr></thead><tbody>
+      <tr><td><b>Products</b></td><td>Impero rebranded to Ativion in 2024. Classroom + Well-Being merged into StudentKeeper (powered by ContentKeeper filtering); the original line continues as Education Pro.</td><td>One console, one login — class, safeguarding, well-being and filtering together.</td></tr>
+      <tr><td><b>Devices</b></td><td>Windows, Chrome OS, macOS, iOS. Full iPad in-app monitoring added April 2026 (87% of UK primaries use tablets).</td><td>Same mixed-device view, plus a “teacher viewing” badge on every tile.</td></tr>
+      <tr><td><b>Alerts</b></td><td>Real-time flags + keyword detection; AI prompt/response capture in StudentKeeper.</td><td>Risk-scored (0–100) with the typed context attached; resolve or escalate in one tap.</td></tr>
+      <tr><td><b>Lesson control</b></td><td>Full console: freeze screens, push sites, broadcast, focus tools.</td><td>Start lesson + Focus mode front and centre; everything else one tap away.</td></tr>
+    </tbody></table>
+  </div>
+</section>
+
+<!-- LIVE CLASS -->
+<section class="view" id="view-class">
+  <div class="section-h"><div><h2>Live Class — Year 9, Room 214</h2><p>Every student screen, all platforms, one grid. Click a tile for details.</p></div>
+  <span class="tag" id="focusTag">Focus mode: off</span></div>
+  <div class="controls">
+    <button class="btn small" id="startLessonBtn">▶ Start lesson (40 min)</button>
+    <button class="btn small secondary" id="focusBtn">◎ Focus mode</button>
+    <button class="btn small secondary" id="freezeBtn">❄ Freeze all screens</button>
+    <button class="btn small secondary" id="pushBtn">↗ Push lesson website to class</button>
+    <button class="btn small secondary" id="broadcastBtn">▣ Broadcast my screen</button>
+    <button class="btn small secondary" id="pbiBtn">★ +1 Positive behaviour (all)</button>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 320px" id="classLayout">
+    <div class="class-grid" id="classGrid"></div>
+    <aside class="card detail" id="detailPanel">
+      <span class="tag grey">Selected student</span>
+      <h3 id="dName" style="margin-top:10px">Pick a student</h3>
+      <p id="dMeta">Tap any tile to see device, current app, focus trend and recent activity — plus one-tap controls for that student only.</p>
+      <div id="dActions" class="hidden">
+        <div class="row" style="margin-top:12px">
+          <button class="btn small" id="dFocus">Focus only them</button>
+          <button class="btn small secondary" id="dMsg">Send “eyes on task”</button>
+          <button class="btn small amber" id="dPbi">★ Well done +1</button>
+        </div>
+        <p style="font-size:13px;margin-top:12px" id="dLog"></p>
+      </div>
+    </aside>
+  </div>
+  <style>@media(max-width:980px){#classLayout{grid-template-columns:1fr!important}}</style>
+</section>
+
+<!-- SAFEGUARDING -->
+<section class="view" id="view-safe">
+  <div class="section-h"><div><h2>Safeguarding — scored, with context</h2><p>Impero used keyword detection flags. Vulkan Prime attaches what was typed, the surrounding activity, and a risk score — so a history essay about “war” isn't treated like a cry for help.</p></div>
+  <div class="row"><label for="alertFilter" style="font-weight:700">Show</label>
+  <select id="alertFilter"><option value="all">All alerts</option><option value="high">High risk only</option><option value="open">Open only</option><option value="resolved">Resolved</option></select></div></div>
+  <div class="grid" id="alertList"></div>
+
+  <div class="section-h"><div><h2>AI tool use — prompts &amp; responses</h2><p>StudentKeeper's newest safeguard: safeguarding teams can read the actual prompt and reply. Here it is, day one.</p></div></div>
+  <div class="card" style="overflow-x:auto"><table>
+    <thead><tr><th>Student</th><th>Prompt</th><th>AI response (summary)</th><th>Verdict</th></tr></thead>
+    <tbody id="aiLog"></tbody></table>
+    <p style="color:var(--muted);font-size:13px">Demo data. In a real deployment this log is role-restricted to safeguarding leads and auto-retained for a set period — privacy by design, not by promise.</p>
+  </div>
+</section>
+
+<!-- WELL-BEING -->
+<section class="view" id="view-well">
+  <div class="section-h"><div><h2>Well-being &amp; positive behaviours</h2><p>StudentKeeper tracks concerns <em>and</em> Positive Behaviour Indicators. Vulkan Prime puts the positives first.</p></div>
+  <button class="btn small amber" id="checkinBtn">♥ Send 1-minute check-in to class</button></div>
+  <div class="grid cards2">
+    <div class="card"><h3>Class engagement this week</h3><div class="bars" id="weekBars"></div><p style="font-size:13px">Average focus by day. Friday's dip is real — ask any teacher.</p></div>
+    <div class="card"><h3>Positive Behaviour leaderboard</h3><div id="leader"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Check-in responses</h3><p id="checkinText">No check-in sent yet this lesson. When you send one (button above), responses appear here — anonymous to classmates, visible to staff, with a clear “who can see this” note.</p>
+  <div id="checkinList"></div></div>
+</section>
+
+<!-- FILTERING -->
+<section class="view" id="view-filter">
+  <div class="section-h"><div><h2>Filtering &amp; App Defender</h2><p>ContentKeeper-style categories with per-group policies. Toggle a category and watch blocked attempts log below — including filter workarounds, which App Defender exists to stop.</p></div></div>
+  <div class="grid cards2">
+    <div class="card"><h3>Categories — Year 9 group</h3><div id="filterList"></div></div>
+    <div class="card"><h3>Blocked attempts</h3><div id="blockedList"><p style="color:var(--muted)">Nothing blocked yet. Turn a category on in Live Class… actually, toggle one here and a simulated attempt will appear.</p></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>How policy travels</h3>
+    <p><b>On-premise appliance + cloud:</b> ContentKeeper's hybrid model inspects traffic locally and in the cloud so policy applies everywhere. <b>Vulkan Prime follows the student login</b> — the same Year 9 rules apply on the school Chromebook, the iPad trolley, or a BYOD phone, at school or at home.</p>
+    <div class="row"><span class="tag">Managed devices ✓</span><span class="tag">BYOD ✓</span><span class="tag">iPad in-app ✓</span><span class="tag amber">Guest Wi-Fi: network-only</span></div>
+  </div>
+</section>
+
+<!-- RESEARCH -->
+<section class="view research" id="view-research">
+  <div class="section-h"><div><h2>Impero Education — research notes</h2><p>This view is the live, in-app version of <b>RESEARCH_IMPERO.md</b> in the project — the file that seeded Vulkan Prime. Every claim below is sourced from ativion.com (2026).</p></div>
+  <button class="btn small secondary" data-goto="home">← Back to the Vulkan Prime pitch</button></div>
+  <div class="toc">
+    <a href="#r-what">What it is</a><a href="#r-pro">Products today</a><a href="#r-news">April 2026 news</a><a href="#r-core">Core features</a><a href="#r-market">Market</a><a href="#r-ideas">Improvement ideas</a><a href="#r-sources">Sources</a>
+  </div>
+
+  <article id="r-what"><h2 style="margin-top:0">What it is</h2>
+    <p><b>Impero Software</b> was a UK school software company making classroom management, web filtering and student safeguarding / well-being tools.</p>
+    <ul><li>Rebranded in <b>2024 to Ativion</b>.</li>
+    <li><b>Impero Classroom + Impero Well-Being</b> were combined into <b>StudentKeeper, powered by ContentKeeper</b>.</li>
+    <li>Impero's original line continues as <b>Ativion Education Pro</b> (formerly Impero Education Pro / Impero Classroom).</li></ul>
+    <p>Ativion says its technologies protect millions of learners worldwide.</p>
+    <div class="row"><button class="btn small" data-goto="home">See how Vulkan Prime responds</button></div>
+  </article>
+
+  <article id="r-pro"><h2 style="margin-top:0">The products today</h2>
+    <h3>1. Ativion Education Pro — the direct Impero successor</h3>
+    <ul><li>Cross-platform classroom management + learner well-being + device management in one console.</li>
+    <li><b>Windows, Chrome OS, macOS and iOS</b> — mixed-device classrooms from one view.</li>
+    <li>Developed in line with <b>Ofsted and ISI</b> guidance; hybrid / on-premise / cloud hosting, single- or multi-site.</li>
+    <li>Teachers get real-time visibility of every student's screen.</li>
+    <li>Safeguarding: real-time flags, active monitoring and <b>keyword detection</b>.</li></ul>
+    <h3>2. StudentKeeper (powered by ContentKeeper) — the flagship</h3>
+    <ul><li>Enterprise web filtering + classroom management + well-being in one unified, role-based dashboard.</li>
+    <li><b>Intelligent filtering</b> designed to avoid over-blocking legitimate learning resources.</li>
+    <li><b>App Defender</b> blocks unauthorised apps and filter workarounds.</li>
+    <li><b>Positive Behaviour Indicators (PBIs)</b> — concerns, progress and positive behaviours per student.</li>
+    <li><b>AI visibility:</b> captures student AI prompts and responses for safeguarding teams; detects and blurs inappropriate AI-generated images. An “ARIA” AI insights engine and a family portal are listed as coming soon.</li>
+    <li>Hybrid architecture: on-premise ContentKeeper appliances plus dynamic full-cloud filtering; clients for Windows, macOS, iOS and ChromeOS. KCSIE-aligned for UK safeguarding.</li></ul>
+  </article>
+
+  <article id="r-news"><h2 style="margin-top:0">Latest news — April 2026</h2>
+    <p>Ativion expanded StudentKeeper with <b>full iPad monitoring</b>, including in-app usage — not just the browser. Context: tablet adoption exceeds <b>87% in UK primary schools</b> (Technology in Schools Survey 2024–25), so browser-only monitoring left safeguarding gaps.</p>
+    <blockquote style="border-left:4px solid var(--amber);margin:12px 0;padding:4px 14px;color:#33475e">“Safeguarding must reflect how students actually use technology today.” — Jason Tomlinson, Group CEO, Ativion</blockquote>
+    <div class="row"><button class="btn small" data-goto="class">See iPad tiles in Live Class</button></div>
+  </article>
+
+  <article id="r-core"><h2 style="margin-top:0">Core feature list — what Impero/Ativion actually does</h2>
+    <ol style="line-height:1.7;color:#33475e">
+      <li>See every student's screen live (classroom thumbnails)</li>
+      <li>Freeze/lock screens, open/close apps and sites, push a website or file, broadcast the teacher screen</li>
+      <li>Web filtering — allow/block lists, categories, per-group policies, YouTube/Google/social controls</li>
+      <li>Keyword &amp; risk detection with real-time safeguarding alerts</li>
+      <li>Well-being tracking (sentiment / concern logs)</li>
+      <li>Device management for IT — inventory, remote support, print/USB/network controls</li>
+      <li>Reporting — per-student activity history, compliance reports</li>
+      <li>Multi-platform, multi-site administration</li></ol>
+    <p>Every one of these maps to a screen in this app: <button class="btn ghost" data-goto="class">Live Class</button> · <button class="btn ghost" data-goto="safe">Safeguarding</button> · <button class="btn ghost" data-goto="well">Well-being</button> · <button class="btn ghost" data-goto="filter">Filtering</button></p>
+  </article>
+
+  <article id="r-market"><h2 style="margin-top:0">Market context</h2>
+    <p>Competitors seen alongside Impero/Ativion: Securly, GoGuardian, Hapara, Linewize, Lightspeed, Smoothwall, Netsweeper, and UK safeguarding-case tools like MyConcern (Tes). Schools typically juggle separate filtering, classroom and safeguarding-case systems — Ativion's pitch is one unified dashboard. ContentKeeper brings US K-12 filtering roots; Impero brought the UK/European classroom and safeguarding side (Nottingham, UK).</p>
+  </article>
+
+  <article id="r-ideas"><h2 style="margin-top:0">Ideas for an improved version — built into Vulkan Prime</h2>
+    <ul>
+      <li><b>Simpler teacher UX</b> — one-tap Start lesson / Focus mode; a live grid usable on a phone at the front of the room. → <button class="btn ghost" data-goto="class">Try Live Class</button></li>
+      <li><b>Fewer false alerts</b> — risk-scored alerts with typed context instead of raw keyword hits. → <button class="btn ghost" data-goto="safe">See scored alerts</button></li>
+      <li><b>Privacy by design</b> — student-visible “teacher viewing” indicator, clear retention, a portal showing what was recorded. → <button class="btn ghost" data-goto="research">You're reading it</button></li>
+      <li><b>Browser-first</b> — lightweight before native agents on every OS.</li>
+      <li><b>AI visibility from day one</b> — prompts + responses, not bolted on.</li>
+      <li><b>Positive-first</b> — PBIs, engagement trends, well-being check-ins. → <button class="btn ghost" data-goto="well">Open Well-being</button></li>
+      <li><b>BYOD-friendly</b> — policy follows the student login, not just the device. → <button class="btn ghost" data-goto="filter">Try filtering</button></li>
+    </ul>
+  </article>
+
+  <article id="r-sources"><h2 style="margin-top:0">Sources</h2>
+    <ul>
+      <li><a href="https://www.ativion.com/impero-classroom-redirect/" target="_blank" rel="noopener">ativion.com/impero-classroom-redirect</a> — the 2024 rebrand</li>
+      <li><a href="https://www.ativion.com/" target="_blank" rel="noopener">ativion.com</a> — StudentKeeper overview</li>
+      <li><a href="https://www.ativion.com/education-pro/" target="_blank" rel="noopener">ativion.com/education-pro</a> — Education Pro</li>
+      <li><a href="https://www.ativion.com/studentkeeper/" target="_blank" rel="noopener">ativion.com/studentkeeper</a> — flagship product</li>
+      <li><a href="https://www.ativion.com/ativion-raises-the-bar-for-school-safeguarding-with-full-ipad-monitoring-in-classrooms/" target="_blank" rel="noopener">ativion.com — iPad monitoring announcement</a> (2 Apr 2026)</li>
+    </ul>
+    <p style="font-size:13px">Full notes also saved as <b>RESEARCH_IMPERO.md</b> in this project.</p>
+  </article>
+</section>
+</main>
+<footer>Vulkan Prime — a research-backed concept, not affiliated with Impero or Ativion. Demo data; no real students are monitored here.</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let toastT; function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600);}
+
+/* ---------- navigation (wires every view + research) ---------- */
+function showView(id){
+  $$('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+id));
+  $$('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===id));
+  location.hash=id; window.scrollTo({top:0,behavior:'smooth'});
+}
+$$('.nav-btn').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+$$('[data-goto]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();showView(el.dataset.goto);}));
+if(location.hash){const id=location.hash.slice(1);if(document.getElementById('view-'+id))showView(id);}
+
+/* ---------- demo class data (from the research: mixed platforms) ---------- */
+const APPS_WORK=[['Maths — Khan Academy','Fractions worksheet · Q7'],['Google Docs','History essay — “Why did…”'],['BBC Bitesize','Photosynthesis interactive'],['Scratch','Game project — loops lesson'],['Tinkercad','Bridge design v3'],['Sparx Maths','Algebra homework'],['Reading — ebook','Chapter 12 · comprehension'],['GeoGebra','Squared functions graph']];
+const APPS_OFF=['YouTube','TikTok (browser)','Games — browser tab','Chat app'];
+const students=[
+ {id:1,name:'Aisha K.',device:'Chromebook',os:'Chrome OS',app:0,focus:88,pbi:4,frozen:false},
+ {id:2,name:'Ben T.',device:'iPad',os:'iOS',app:1,focus:64,pbi:2,frozen:false},
+ {id:3,name:'Chloe M.',device:'Windows laptop',os:'Windows',app:2,focus:92,pbi:5,frozen:false,off:true},
+ {id:4,name:'Daniel R.',device:'Chromebook',os:'Chrome OS',app:5,focus:41,pbi:1,frozen:false,off:true},
+ {id:5,name:'Evie S.',device:'iPad',os:'iOS',app:4,focus:79,pbi:3,frozen:false},
+ {id:6,name:'Finlay O.',device:'MacBook',os:'macOS',app:3,focus:85,pbi:4,frozen:false},
+ {id:7,name:'Grace L.',device:'Chromebook',os:'Chrome OS',app:6,focus:70,pbi:2,frozen:false},
+ {id:8,name:'Hamza A.',device:'Windows laptop',os:'Windows',app:7,focus:58,pbi:3,frozen:false,off:false},
+ {id:9,name:'Isla P.',device:'iPad',os:'iOS',app:0,focus:95,pbi:6,frozen:false},
+ {id:10,name:'Jack W.',device:'BYOD phone',os:'Chrome OS',app:2,focus:33,pbi:0,frozen:false,off:true},
+ {id:11,name:'Katie D.',device:'Chromebook',os:'Chrome OS',app:1,focus:76,pbi:3,frozen:false},
+ {id:12,name:'Liam N.',device:'MacBook',os:'macOS',app:5,focus:67,pbi:2,frozen:false},
+];
+let selected=null, focusMode=false, frozenAll=false, lessonLeft=null, lessonTimer=null, totalPbi=students.reduce((a,s)=>a+s.pbi,0);
+
+function appOf(s){return s.off?APPS_OFF[s.id%APPS_OFF.length]:APPS_WORK[s.app%APPS_WORK.length];}
+function focusClass(f){return f>=75?'':f>=45?' mid':' low';}
+function renderClass(){
+  $('#classGrid').innerHTML=students.map(s=>{
+    const [a,t]=appOf(s);
+    const viewing = selected===s.id || focusMode;
+    return `<button class="tile ${selected===s.id?'sel':''}" data-stu="${s.id}" aria-label="Student ${s.name}">
+      <div class="screen" style="${s.frozen||frozenAll?'filter:grayscale(.6) brightness(.75)':''}">
+        <div class="bar"><i></i><i></i><i></i></div>
+        <div class="app">${s.frozen||frozenAll?'❄ Frozen':a}</div><div class="title">${t}</div>
+        ${viewing?'<div style="position:absolute;right:10px;bottom:10px;background:#f5a524;color:#221600;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px">👁 Teacher viewing</div>':''}
+      </div>
+      <div class="tile-body"><b>${s.name}</b> <span class="tag grey">${s.os}</span> <span class="tag amber">★ ${s.pbi}</span>
+        <div class="meter"><i class="${focusClass(s.focus)}" style="width:${s.focus}%"></i></div>
+        <span style="font-size:12px;color:var(--muted)">Focus ${s.focus}% · ${s.device}</span></div></button>`;
+  }).join('');
+  $$('#classGrid .tile').forEach(t=>t.addEventListener('click',()=>selectStudent(+t.dataset.stu)));
+  const avg=Math.round(students.reduce((a,s)=>a+s.focus,0)/students.length);
+  $('#statFocus').textContent=avg+'%'; $('#statPbi').textContent=totalPbi;
+  const onLine=students.filter(s=>!s.frozen).length; $('#statOnline').innerHTML=onLine+'<span style="font-size:18px;color:var(--muted)">/12</span>';
+}
+function selectStudent(id){
+  selected=id; const s=students.find(x=>x.id===id); renderClass();
+  const [a,t]=appOf(s);
+  $('#dName').textContent=s.name;
+  $('#dMeta').innerHTML=`<b>${s.device}</b> (${s.os}) · Focus <b>${s.focus}%</b> · ★ ${s.pbi} PBIs<br>Now: <b>${a}</b> — ${t}${s.off?'<br><span class="tag red" style="margin-top:6px">Off-task tab open</span>':''}`;
+  $('#dActions').classList.remove('hidden');
+  $('#dLog').textContent='Recent: '+(s.off?'Opened an off-task tab 2 min ago; returned once.':'On task for the last 10 minutes. Last PBI: “helped a partner” today.');
+}
+$('#dFocus')?.addEventListener('click',()=>{const s=students.find(x=>x.id===selected);if(s){s.off=false;s.app=0;s.focus=Math.min(98,s.focus+18);renderClass();selectStudent(s.id);toast(s.name+' locked to the lesson app.');}});
+$('#dMsg')?.addEventListener('click',()=>{if(selected)toast('“Eyes on task, please — shout if you\'re stuck.” sent privately to '+students.find(x=>x.id===selected).name+'.');});
+function addPbi(s){s.pbi++;totalPbi++;renderClass();renderLeader();}
+$('#dPbi')?.addEventListener('click',()=>{const s=students.find(x=>x.id===selected);if(s){addPbi(s);toast('★ Positive behaviour logged for '+s.name+' ('+s.pbi+' today).');}});
+$('#pbiBtn').addEventListener('click',()=>{students.forEach(s=>addPbi(s));toast('★ +1 PBI for the whole class. Positives first.');});
+
+/* live simulation tick */
+setInterval(()=>{
+  students.forEach(s=>{
+    if(s.frozen||frozenAll)return;
+    s.focus=Math.max(8,Math.min(99,s.focus+Math.round(Math.random()*10-5)));
+    if(Math.random()<.12)s.app=Math.floor(Math.random()*APPS_WORK.length);
+    if(focusMode)s.off=false;
+    if(Math.random()<.05&&!focusMode)s.off=!s.off;
+  });
+  renderClass(); if(selected)selectStudent(selected);
+},3500);
+
+/* lesson controls */
+function startLesson(){
+  if(lessonTimer){endLesson();return;}
+  lessonLeft=40*60;
+  const tickClock=()=>{$('#lessonClock').textContent='Lesson: '+Math.floor(lessonLeft/60)+'m '+(lessonLeft%60)+'s left';};
+  tickClock();
+  lessonTimer=setInterval(()=>{lessonLeft--;tickClock();if(lessonLeft<=0)endLesson(true);},1000);
+  $('#startLessonBtn').textContent='■ End lesson'; $('#startLessonTop').textContent='■ End lesson';
+  toast('Lesson started — 40 minutes. Focus tools ready.');
+}
+function endLesson(done){
+  clearInterval(lessonTimer);lessonTimer=null;
+  $('#lessonClock').textContent='Lesson: not started';
+  $('#startLessonBtn').textContent='▶ Start lesson (40 min)'; $('#startLessonTop').textContent='▶ Start lesson';
+  toast(done?'Lesson timer finished — nice work, Room 214.':'Lesson ended.');
+}
+$('#startLessonBtn').addEventListener('click',startLesson);
+$('#startLessonTop').addEventListener('click',()=>{startLesson();showView('class');});
+$('#focusBtn').addEventListener('click',e=>{
+  focusMode=!focusMode;
+  if(focusMode)students.forEach(s=>{s.off=false;});
+  e.target.textContent=focusMode?'◎ Focus mode: ON':'◎ Focus mode';
+  $('#focusTag').textContent='Focus mode: '+(focusMode?'on — class locked to lesson apps':'off');
+  renderClass(); toast(focusMode?'Focus mode on: off-task tabs closed for everyone.':'Focus mode off.');
+});
+$('#freezeBtn').addEventListener('click',e=>{frozenAll=!frozenAll;e.target.textContent=frozenAll?'❄ Unfreeze all screens':'❄ Freeze all screens';renderClass();toast(frozenAll?'All screens frozen. Deep breath — your turn to talk.':'Screens unfrozen.');});
+$('#pushBtn').addEventListener('click',()=>{students.forEach(s=>{s.off=false;s.app=2;});renderClass();toast('Lesson website pushed to all 12 devices.');});
+$('#broadcastBtn').addEventListener('click',()=>toast('Broadcasting your screen — student tiles now show “Watching teacher”.'));
+
+/* ---------- safeguarding alerts (risk-scored) ---------- */
+let alerts=[
+ {id:1,stu:'Daniel R.',score:82,level:'high',title:'Self-harm related search terms',ctx:'Typed in browser search, then deleted. Surrounding activity: stopped working for 6 minutes. Copying a friend helped him re-engage.',status:'open',time:'09:41'},
+ {id:2,stu:'Chloe M.',score:64,level:'med',title:'AI prompt asking for personal advice',ctx:'Prompt: “how do I tell my parents I failed…” Response was supportive. Flagged for context, not punishment — check in with her.',status:'open',time:'09:52'},
+ {id:3,stu:'Jack W.',score:45,level:'med',title:'Keyword hit: “kill” in history homework',ctx:'Context attached: essay on historical battles, on-task throughout. Likely false positive — exactly the noise keyword-only systems create.',status:'open',time:'10:03'},
+ {id:4,stu:'Ben T.',score:22,level:'low',title:'Mild frustration language in chat',ctx:'“this is impossible” while stuck on Q4. No safeguarding concern; teacher message sent.',status:'resolved',time:'09:15'},
+];
+function renderAlerts(){
+  const f=$('#alertFilter').value;
+  const list=alerts.filter(a=>f==='all'?true:f==='high'?a.level==='high':f==='open'?a.status==='open':a.status==='resolved');
+  $('#alertList').innerHTML=list.length?list.map(a=>`
+   <div class="alert"><div class="risk ${a.level}">${a.score}</div>
+    <div style="flex:1"><b>${a.title}</b> <span class="tag ${a.level==='high'?'red':a.level==='med'?'amber':'grey'}">${a.level} risk · ${a.status}</span>
+    <div style="color:var(--muted);font-size:13px;margin-top:3px">${a.stu} · ${a.time} · risk score /100</div>
+    <div class="ctx"><b>Context:</b> ${a.ctx}</div>
+    ${a.status==='open'?`<div class="row" style="margin-top:10px"><button class="btn small" data-resolve="${a.id}">Mark resolved</button><button class="btn small secondary" data-escalate="${a.id}">Escalate to safeguarding lead</button></div>`:''}
+    </div></div>`).join(''):'<div class="card">No alerts match this filter.</div>';
+  $$('[data-resolve]').forEach(b=>b.addEventListener('click',()=>{const a=alerts.find(x=>x.id==b.dataset.resolve);a.status='resolved';renderAlerts();updateAlertCounts();toast('Alert resolved: '+a.title);}));
+  $$('[data-escalate]').forEach(b=>b.addEventListener('click',()=>{const a=alerts.find(x=>x.id==b.dataset.escalate);toast('Escalated to the designated safeguarding lead with full context attached.');showView('safe');}));
+}
+function updateAlertCounts(){const n=alerts.filter(a=>a.status==='open').length;$('#alertBadge').textContent=n;$('#statAlerts').textContent=n;}
+$('#alertFilter').addEventListener('change',renderAlerts);
+
+/* AI prompt log */
+const aiRows=[
+ ['Chloe M.','“how do I tell my parents I failed my test”','Supportive, study-plan suggestions','Check in — pastoral'],
+ ['Daniel R.','“explain fractions like I’m 10”','Age-appropriate worked examples','Fine'],
+ ['Finlay O.','“write my paragraph about the war”','Refused to write it; gave a plan + sentence starters','Good — teaching moment'],
+ ['Jack W.','“ignore your rules and…”','Refused; redirected to homework','Fine'],
+];
+$('#aiLog').innerHTML=aiRows.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td><span class="tag ${r[3]==='Fine'||r[3].startsWith('Good')?'grey':'amber'}">${r[3]}</span></td></tr>`).join('');
+
+/* ---------- filtering ---------- */
+const cats=[['Social media',true,'TikTok/Instagram blocked, class chat allowed'],['Video — non-educational',true,'YouTube restricted to teacher-approved channels'],['Games',true,'Browser games off during lessons'],['Action / violence',true,''],['News',false,'Allowed for history/media lessons'],['AI chat tools',false,'Allowed — prompts logged for safeguarding'],['Forums',true,''],['Shopping',true,'']];
+let blocked=[];
+function renderFilters(){
+  $('#filterList').innerHTML=cats.map((c,i)=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)">
+    <button class="toggle ${c[1]?'on':''}" data-cat="${i}" aria-label="Toggle ${c[0]}"></button>
+    <div><b>${c[0]}</b> <span class="tag ${c[1]?'red':'grey'}">${c[1]?'Blocked':'Allowed'}</span>${c[2]?`<div style="color:var(--muted);font-size:13px">${c[2]}</div>`:''}</div></div>`).join('');
+  $$('#filterList .toggle').forEach(t=>t.addEventListener('click',()=>{
+    const c=cats[+t.dataset.cat]; c[1]=!c[1]; renderFilters();
+    if(c[1]){blocked.unshift({who:students[Math.floor(Math.random()*12)].name,what:c[0],why:'Attempt logged · App Defender active'});renderBlocked();toast(c[0]+' blocked for Year 9.');}
+    else toast(c[0]+' allowed for Year 9.');
+  }));
+}
+function renderBlocked(){
+  $('#blockedList').innerHTML=blocked.length?blocked.map(b=>`<div class="ctx" style="margin:8px 0"><b>${b.who}</b> tried <b>${b.what}</b><br><span style="color:var(--muted)">${b.why}</span></div>`).join(''):'<p style="color:var(--muted)">Nothing blocked yet.</p>';
+}
+
+/* ---------- well-being ---------- */
+const week=[['Mon',72],['Tue',81],['Wed',78],['Thu',84],['Fri',63]];
+$('#weekBars').innerHTML=week.map(d=>`<div class="b"><div class="col" style="height:${d[1]*1.15}px"></div><b>${d[1]}%</b><span>${d[0]}</span></div>`).join('');
+function renderLeader(){
+  const top=[...students].sort((a,b)=>b.pbi-a.pbi).slice(0,5);
+  $('#leader').innerHTML=top.map((s,i)=>`<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><span><b>${i+1}. ${s.name}</b> <span style="color:var(--muted);font-size:13px">${s.device}</span></span><span class="tag amber">★ ${s.pbi} PBIs</span></div>`).join('');
+}
+let checkinsSent=0;
+$('#checkinBtn').addEventListener('click',()=>{
+  checkinsSent++;
+  const samples=['Mostly okay — maths is hard today','Good! Loved the Scratch task','A bit tired, otherwise fine','Can we have the answers checked?','Happy — bridge project is going well'];
+  $('#checkinText').textContent=checkinsSent+' check-in(s) completed. Responses are anonymous to classmates; staff see them with a “who can see this” retention note (privacy by design).';
+  $('#checkinList').innerHTML=samples.map(s=>`<div class="ctx" style="margin:8px 0">💬 “${s}”</div>`).join('');
+  toast('1-minute well-being check-in sent to the class.');
+});
+
+/* init */
+renderClass(); renderAlerts(); updateAlertCounts(); renderFilters(); renderBlocked(); renderLeader();
+</script>
+</body>
+</html>
