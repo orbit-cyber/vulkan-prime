@@ -23,7 +23,7 @@ button{font:inherit;cursor:pointer}
 .topbar .spacer{flex:1}
 .pill{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);padding:7px 11px;border-radius:999px;font-size:13px}
 .dot{width:9px;height:9px;border-radius:50%;background:#43e08a;box-shadow:0 0 0 4px rgba(67,224,138,.18)}
-nav.tabs{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:64px;z-index:19}
+nav.tabs{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:19}
 .nav-in{max-width:1180px;margin:auto;display:flex;gap:6px;padding:10px 18px;overflow-x:auto}
 .nav-btn{border:0;background:transparent;padding:9px 13px;border-radius:999px;font-weight:700;color:#425468;white-space:nowrap}
 .nav-btn.active{background:var(--ink);color:#fff}
@@ -45,7 +45,7 @@ main{max-width:1180px;margin:auto;padding:22px 18px 70px}
 .grid{display:grid;gap:16px}
 .cards4{grid-template-columns:repeat(4,1fr)} .cards3{grid-template-columns:repeat(3,1fr)} .cards2{grid-template-columns:repeat(2,1fr)}
 @media(max-width:900px){.cards4,.cards3{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:560px){.cards4,.cards3,.cards2{grid-template-columns:1fr} nav.tabs{top:64px}}
+@media(max-width:560px){.cards4,.cards3,.cards2{grid-template-columns:1fr}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--box-shadow)}
 .card h3{margin:0 0 8px}.card p{color:var(--muted);line-height:1.55;margin:6px 0}
 .stat-n{font-size:32px;font-weight:900}.stat-l{color:var(--muted);font-size:13px;font-weight:700}
@@ -89,6 +89,13 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06
 .toc a{background:#fff;border:1px solid var(--line);padding:8px 12px;border-radius:999px;text-decoration:none;font-weight:700;font-size:13px}
 footer{color:var(--muted);font-size:13px;text-align:center;padding:20px}
 input,select{font:inherit;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:#fff}
+.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:#425468}
+.field input,.field select{font-weight:400}
+textarea{font:inherit;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:#fff;resize:vertical}
+dialog{border:1px solid var(--line);border-radius:18px;padding:0;max-width:520px;width:calc(100% - 32px);box-shadow:0 24px 60px rgba(16,29,43,.25)}
+dialog::backdrop{background:rgba(16,29,43,.45)}
+dialog .dlg{padding:22px}
+.dialog-form{display:grid;gap:12px}
 .hidden{display:none!important}
 </style>
 </head>
@@ -97,7 +104,7 @@ input,select{font:inherit;padding:9px 11px;border-radius:10px;border:1px solid v
   <div class="logo">V</div>
   <div class="brand"><b>Vulkan Prime</b><span>Classroom tools, forged simpler</span></div>
   <div class="spacer"></div>
-  <span class="pill"><span class="dot"></span> Year 9 · Room 214 · Live</span>
+  <span class="pill"><span class="dot"></span> <span id="classLabel">Year 9 · Room 214</span> · Saved locally</span>
   <span class="pill progress-now" id="lessonClock">Lesson: not started</span>
 </div></header>
 
@@ -124,10 +131,11 @@ input,select{font:inherit;padding:9px 11px;border-radius:10px;border:1px solid v
     </div>
   </div>
 
-  <div class="section-h"><div><h2>Today at a glance</h2><p>Live demo data — it updates while you watch.</p></div></div>
+  <div class="section-h"><div><h2>Today at a glance</h2><p>Your class, saved on this device — it updates while you watch.</p></div>
+  <div class="row"><button class="btn small amber" id="resetDemoBtn">↺ Restore demo class</button></div></div>
   <div class="grid cards4">
     <div class="card"><div class="stat-l">Students online</div><div class="stat-n" id="statOnline">12<span style="font-size:18px;color:var(--muted)">/12</span></div><p>Chromebooks, iPads, Windows &amp; Mac in one view — just like Education Pro.</p></div>
-    <div class="card"><div class="stat-l">Average focus</div><div class="stat-n" id="statFocus">—</div><p>Real-time attention estimate per student. Focus mode can lock everyone to the lesson.</p></div>
+    <div class="card"><div class="stat-l">Average focus</div><div class="stat-n" id="statFocus">—</div><p>Estimated attention per student. Focus mode can lock everyone to the lesson.</p></div>
     <div class="card"><div class="stat-l">Safeguarding alerts</div><div class="stat-n" id="statAlerts">3</div><p>Risk-scored with context, not a raw keyword hit list.</p></div>
     <div class="card"><div class="stat-l">Positive behaviours today</div><div class="stat-n" id="statPbi">0</div><p>PBIs logged — the positive-first side Impero built into StudentKeeper.</p></div>
   </div>
@@ -155,8 +163,8 @@ input,select{font:inherit;padding:9px 11px;border-radius:10px;border:1px solid v
 
 <!-- LIVE CLASS -->
 <section class="view" id="view-class">
-  <div class="section-h"><div><h2>Live Class — Year 9, Room 214</h2><p>Every student screen, all platforms, one grid. Click a tile for details.</p></div>
-  <span class="tag" id="focusTag">Focus mode: off</span></div>
+  <div class="section-h"><div><h2>Live Class — <span id="classHeading">Year 9, Room 214</span></h2><p>Your saved class roster, all platforms, one grid. Click a tile for details, or add your own students below.</p></div>
+  <div class="row"><span class="tag" id="focusTag">Focus mode: off</span><button class="btn small secondary" id="exportBtn">⬇ Export class (JSON)</button></div></div>
   <div class="controls">
     <button class="btn small" id="startLessonBtn">▶ Start lesson (40 min)</button>
     <button class="btn small secondary" id="focusBtn">◎ Focus mode</button>
@@ -165,8 +173,27 @@ input,select{font:inherit;padding:9px 11px;border-radius:10px;border:1px solid v
     <button class="btn small secondary" id="broadcastBtn">▣ Broadcast my screen</button>
     <button class="btn small secondary" id="pbiBtn">★ +1 Positive behaviour (all)</button>
   </div>
+  <form class="card" id="addStudentForm" style="margin-bottom:16px">
+    <h3 style="margin-top:0">Add a student</h3>
+    <div class="row">
+      <label class="field">Name<input id="nsName" required maxlength="40" placeholder="e.g. Samira H." autocomplete="off"></label>
+      <label class="field">Device / platform
+        <select id="nsDevice">
+          <option value="Chromebook|Chrome OS">Chromebook (Chrome OS)</option>
+          <option value="iPad|iOS">iPad (iOS)</option>
+          <option value="Windows laptop|Windows">Windows laptop</option>
+          <option value="MacBook|macOS">MacBook (macOS)</option>
+          <option value="BYOD phone|Chrome OS">BYOD phone</option>
+        </select></label>
+      <label class="field">Current app
+        <select id="nsApp"></select></label>
+      <label class="field">Focus %<input id="nsFocus" type="number" min="0" max="100" value="75" style="width:90px"></label>
+      <button class="btn small" type="submit" style="align-self:flex-end">＋ Add student</button>
+    </div>
+    <p style="font-size:13px;margin:8px 0 0">Tip: add your real class and it stays saved on this device. Use <b>Export class</b> to move it, and <b>Restore demo class</b> on Home to start again.</p>
+  </form>
   <div class="grid" style="grid-template-columns:1fr 320px" id="classLayout">
-    <div class="class-grid" id="classGrid"></div>
+    <div><div class="class-grid" id="classGrid"></div><p id="classEmpty" class="card hidden" style="text-align:center;padding:28px">No students yet — add your first above, or restore the demo class from Home.</p></div>
     <aside class="card detail" id="detailPanel">
       <span class="tag grey">Selected student</span>
       <h3 id="dName" style="margin-top:10px">Pick a student</h3>
@@ -175,8 +202,12 @@ input,select{font:inherit;padding:9px 11px;border-radius:10px;border:1px solid v
         <div class="row" style="margin-top:12px">
           <button class="btn small" id="dFocus">Focus only them</button>
           <button class="btn small secondary" id="dMsg">Send “eyes on task”</button>
+          <button class="btn small secondary" id="dFreezeBtn">❄ Freeze them</button>
           <button class="btn small amber" id="dPbi">★ Well done +1</button>
+          <button class="btn small secondary" id="dRemoveBtn" style="color:var(--red)">Remove</button>
         </div>
+        <label class="field" style="margin-top:14px">Set focus %
+          <span class="row"><input id="dFocusRange" type="range" min="0" max="100" value="75" style="flex:1"><b id="dFocusVal">75%</b></span></label>
         <p style="font-size:13px;margin-top:12px" id="dLog"></p>
       </div>
     </aside>
@@ -188,14 +219,16 @@ input,select{font:inherit;padding:9px 11px;border-radius:10px;border:1px solid v
 <section class="view" id="view-safe">
   <div class="section-h"><div><h2>Safeguarding — scored, with context</h2><p>Impero used keyword detection flags. Vulkan Prime attaches what was typed, the surrounding activity, and a risk score — so a history essay about “war” isn't treated like a cry for help.</p></div>
   <div class="row"><label for="alertFilter" style="font-weight:700">Show</label>
-  <select id="alertFilter"><option value="all">All alerts</option><option value="high">High risk only</option><option value="open">Open only</option><option value="resolved">Resolved</option></select></div></div>
+  <select id="alertFilter"><option value="all">All alerts</option><option value="high">High risk only</option><option value="open">Open only</option><option value="resolved">Resolved</option></select>
+  <button class="btn small" id="newAlertBtn">＋ Log an alert</button></div></div>
   <div class="grid" id="alertList"></div>
 
-  <div class="section-h"><div><h2>AI tool use — prompts &amp; responses</h2><p>StudentKeeper's newest safeguard: safeguarding teams can read the actual prompt and reply. Here it is, day one.</p></div></div>
+  <div class="section-h"><div><h2>AI tool use — prompts &amp; responses</h2><p>StudentKeeper's newest safeguard: safeguarding teams can read the actual prompt and reply. Log real entries below — they stay on this device.</p></div>
+  <button class="btn small" id="newAiBtn">＋ Log AI use</button></div>
   <div class="card" style="overflow-x:auto"><table>
     <thead><tr><th>Student</th><th>Prompt</th><th>AI response (summary)</th><th>Verdict</th></tr></thead>
     <tbody id="aiLog"></tbody></table>
-    <p style="color:var(--muted);font-size:13px">Demo data. In a real deployment this log is role-restricted to safeguarding leads and auto-retained for a set period — privacy by design, not by promise.</p>
+    <p style="color:var(--muted);font-size:13px">Entries you log are stored only on this device, role-restricted by design in a real deployment with a clear retention period — privacy by design, not by promise.</p>
   </div>
 </section>
 
@@ -215,8 +248,14 @@ input,select{font:inherit;padding:9px 11px;border-radius:10px;border:1px solid v
 <section class="view" id="view-filter">
   <div class="section-h"><div><h2>Filtering &amp; App Defender</h2><p>ContentKeeper-style categories with per-group policies. Toggle a category and watch blocked attempts log below — including filter workarounds, which App Defender exists to stop.</p></div></div>
   <div class="grid cards2">
-    <div class="card"><h3>Categories — Year 9 group</h3><div id="filterList"></div></div>
-    <div class="card"><h3>Blocked attempts</h3><div id="blockedList"><p style="color:var(--muted)">Nothing blocked yet. Turn a category on in Live Class… actually, toggle one here and a simulated attempt will appear.</p></div></div>
+    <div class="card"><h3>Categories — Year 9 group</h3><div id="filterList"></div>
+      <form id="addCatForm" class="row" style="margin-top:14px">
+        <label class="field">New category<input id="ncName" required maxlength="40" placeholder="e.g. Video calls" autocomplete="off"></label>
+        <label class="field">Starts<input type="checkbox" id="ncBlocked" checked style="width:auto;height:20px"></label>
+        <button class="btn small" type="submit" style="align-self:flex-end">＋ Add category</button>
+      </form>
+    </div>
+    <div class="card"><h3>Blocked attempts</h3><div id="blockedList"><p style="color:var(--muted)">Nothing blocked yet. Toggle a category on and a logged attempt will appear here.</p></div></div>
   </div>
   <div class="card" style="margin-top:16px"><h3>How policy travels</h3>
     <p><b>On-premise appliance + cloud:</b> ContentKeeper's hybrid model inspects traffic locally and in the cloud so policy applies everywhere. <b>Vulkan Prime follows the student login</b> — the same Year 9 rules apply on the school Chromebook, the iPad trolley, or a BYOD phone, at school or at home.</p>
@@ -304,8 +343,26 @@ input,select{font:inherit;padding:9px 11px;border-radius:10px;border:1px solid v
   </article>
 </section>
 </main>
-<footer>Vulkan Prime — a research-backed concept, not affiliated with Impero or Ativion. Demo data; no real students are monitored here.</footer>
+<footer>Vulkan Prime — a research-backed concept, not affiliated with Impero or Ativion. Your class, alerts and filters are saved only on this device; no real students are monitored here.</footer>
 <div class="toast" id="toast"></div>
+
+<dialog id="alertDialog"><form class="dlg dialog-form" id="alertForm" method="dialog">
+  <h3 style="margin:0">Log a safeguarding alert</h3>
+  <label class="field">Student<select id="afStudent"></select></label>
+  <label class="field">What happened?<input id="afTitle" required maxlength="90" placeholder="e.g. Distressing search terms"></label>
+  <label class="field">Context (what was typed, surrounding activity)<textarea id="afCtx" rows="3" maxlength="400" placeholder="Attach context so the risk score means something…"></textarea></label>
+  <label class="field">Risk score (0–100)<input id="afScore" type="number" min="0" max="100" value="50"></label>
+  <div class="row" style="justify-content:flex-end"><button class="btn small secondary" type="button" id="afCancel">Cancel</button><button class="btn small" type="submit">Log alert</button></div>
+</form></dialog>
+
+<dialog id="aiDialog"><form class="dlg dialog-form" id="aiForm" method="dialog">
+  <h3 style="margin:0">Log AI tool use</h3>
+  <label class="field">Student<select id="aiStudent"></select></label>
+  <label class="field">Prompt the student entered<input id="aiPrompt" required maxlength="200" placeholder="e.g. “explain fractions like I’m 10”"></label>
+  <label class="field">AI response (summary)<input id="aiResponse" required maxlength="200" placeholder="e.g. Worked examples, age-appropriate"></label>
+  <label class="field">Verdict<select id="aiVerdict"><option>Fine</option><option>Good — teaching moment</option><option>Check in — pastoral</option><option>Follow up</option></select></label>
+  <div class="row" style="justify-content:flex-end"><button class="btn small secondary" type="button" id="aiCancel">Cancel</button><button class="btn small" type="submit">Log entry</button></div>
+</form></dialog>
 
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -324,7 +381,7 @@ if(location.hash){const id=location.hash.slice(1);if(document.getElementById('vi
 /* ---------- demo class data (from the research: mixed platforms) ---------- */
 const APPS_WORK=[['Maths — Khan Academy','Fractions worksheet · Q7'],['Google Docs','History essay — “Why did…”'],['BBC Bitesize','Photosynthesis interactive'],['Scratch','Game project — loops lesson'],['Tinkercad','Bridge design v3'],['Sparx Maths','Algebra homework'],['Reading — ebook','Chapter 12 · comprehension'],['GeoGebra','Squared functions graph']];
 const APPS_OFF=['YouTube','TikTok (browser)','Games — browser tab','Chat app'];
-const students=[
+const DEMO_STUDENTS=[
  {id:1,name:'Aisha K.',device:'Chromebook',os:'Chrome OS',app:0,focus:88,pbi:4,frozen:false},
  {id:2,name:'Ben T.',device:'iPad',os:'iOS',app:1,focus:64,pbi:2,frozen:false},
  {id:3,name:'Chloe M.',device:'Windows laptop',os:'Windows',app:2,focus:92,pbi:5,frozen:false,off:true},
@@ -338,44 +395,116 @@ const students=[
  {id:11,name:'Katie D.',device:'Chromebook',os:'Chrome OS',app:1,focus:76,pbi:3,frozen:false},
  {id:12,name:'Liam N.',device:'MacBook',os:'macOS',app:5,focus:67,pbi:2,frozen:false},
 ];
-let selected=null, focusMode=false, frozenAll=false, lessonLeft=null, lessonTimer=null, totalPbi=students.reduce((a,s)=>a+s.pbi,0);
+const DEMO_ALERTS=[
+ {id:1,stu:'Daniel R.',score:82,level:'high',title:'Self-harm related search terms',ctx:'Typed in browser search, then deleted. Surrounding activity: stopped working for 6 minutes. Copying a friend helped him re-engage.',status:'open',time:'09:41'},
+ {id:2,stu:'Chloe M.',score:64,level:'med',title:'AI prompt asking for personal advice',ctx:'Prompt: “how do I tell my parents I failed…” Response was supportive. Flagged for context, not punishment — check in with her.',status:'open',time:'09:52'},
+ {id:3,stu:'Jack W.',score:45,level:'med',title:'Keyword hit: “kill” in history homework',ctx:'Context attached: essay on historical battles, on-task throughout. Likely false positive — exactly the noise keyword-only systems create.',status:'open',time:'10:03'},
+ {id:4,stu:'Ben T.',score:22,level:'low',title:'Mild frustration language in chat',ctx:'“this is impossible” while stuck on Q4. No safeguarding concern; teacher message sent.',status:'resolved',time:'09:15'},
+];
+const DEMO_CATS=[['Social media',true,'TikTok/Instagram blocked, class chat allowed'],['Video — non-educational',true,'YouTube restricted to teacher-approved channels'],['Games',true,'Browser games off during lessons'],['Action / violence',true,''],['News',false,'Allowed for history/media lessons'],['AI chat tools',false,'Allowed — prompts logged for safeguarding'],['Forums',true,''],['Shopping',true,'']];
+const DEMO_AI=[
+ ['Chloe M.','“how do I tell my parents I failed my test”','Supportive, study-plan suggestions','Check in — pastoral'],
+ ['Daniel R.','“explain fractions like I’m 10”','Age-appropriate worked examples','Fine'],
+ ['Finlay O.','“write my paragraph about the war”','Refused to write it; gave a plan + sentence starters','Good — teaching moment'],
+ ['Jack W.','“ignore your rules and…”','Refused; redirected to homework','Fine'],
+];
+
+/* ---------- local persistence: your class, on this device only ---------- */
+const LS_KEY='vulkanPrime.v1';
+function loadState(){
+  try{const raw=localStorage.getItem(LS_KEY);if(raw){const s=JSON.parse(raw);if(s&&Array.isArray(s.students))return s;}}catch(e){}
+  return null;
+}
+function saveState(){
+  try{localStorage.setItem(LS_KEY,JSON.stringify({students,alerts,cats,blocked,aiRows,checkins}));}catch(e){}
+}
+const saved=loadState();
+let students = (saved&&saved.students&&saved.students.length)?saved.students:structuredClone(DEMO_STUDENTS);
+let alerts = (saved&&saved.alerts)?saved.alerts:structuredClone(DEMO_ALERTS);
+let cats = (saved&&saved.cats&&saved.cats.length)?saved.cats:structuredClone(DEMO_CATS);
+let blocked = (saved&&saved.blocked)?saved.blocked:[];
+let aiRows = (saved&&saved.aiRows&&saved.aiRows.length)?saved.aiRows:structuredClone(DEMO_AI);
+let checkins = (saved&&saved.checkins)?saved.checkins:[];
+let nextStuId = Math.max(12,...students.map(s=>s.id||0))+1;
+let nextAlertId = Math.max(4,...alerts.map(a=>a.id||0))+1;
+let selected=null, focusMode=false, frozenAll=false, lessonLeft=null, lessonTimer=null;
+let broadcastOn=false;
+const totalPbi=()=>students.reduce((a,s)=>a+(s.pbi||0),0);
 
 function appOf(s){return s.off?APPS_OFF[s.id%APPS_OFF.length]:APPS_WORK[s.app%APPS_WORK.length];}
 function focusClass(f){return f>=75?'':f>=45?' mid':' low';}
+function secsAgo(s){return s.lastSeen?Math.max(0,Math.round((Date.now()-s.lastSeen)/1000)):null;}
 function renderClass(){
   $('#classGrid').innerHTML=students.map(s=>{
     const [a,t]=appOf(s);
     const viewing = selected===s.id || focusMode;
+    const ago=secsAgo(s);
     return `<button class="tile ${selected===s.id?'sel':''}" data-stu="${s.id}" aria-label="Student ${s.name}">
       <div class="screen" style="${s.frozen||frozenAll?'filter:grayscale(.6) brightness(.75)':''}">
         <div class="bar"><i></i><i></i><i></i></div>
-        <div class="app">${s.frozen||frozenAll?'❄ Frozen':a}</div><div class="title">${t}</div>
+        <div class="app">${broadcastOn?'▣ Watching teacher':(s.frozen||frozenAll?'❄ Frozen':a)}</div><div class="title">${broadcastOn?'Your screen is being broadcast to the class':t}</div>
         ${viewing?'<div style="position:absolute;right:10px;bottom:10px;background:#f5a524;color:#221600;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px">👁 Teacher viewing</div>':''}
       </div>
-      <div class="tile-body"><b>${s.name}</b> <span class="tag grey">${s.os}</span> <span class="tag amber">★ ${s.pbi}</span>
+      <div class="tile-body"><b>${s.name}</b> <span class="tag grey">${s.os}</span> <span class="tag amber">★ ${s.pbi||0}</span>
         <div class="meter"><i class="${focusClass(s.focus)}" style="width:${s.focus}%"></i></div>
-        <span style="font-size:12px;color:var(--muted)">Focus ${s.focus}% · ${s.device}</span></div></button>`;
+        <span style="font-size:12px;color:var(--muted)">Focus ${s.focus}% · ${s.device}${ago!==null&&ago>60?' · seen '+Math.round(ago/60)+'m ago':''}</span></div></button>`;
   }).join('');
   $$('#classGrid .tile').forEach(t=>t.addEventListener('click',()=>selectStudent(+t.dataset.stu)));
-  const avg=Math.round(students.reduce((a,s)=>a+s.focus,0)/students.length);
-  $('#statFocus').textContent=avg+'%'; $('#statPbi').textContent=totalPbi;
-  const onLine=students.filter(s=>!s.frozen).length; $('#statOnline').innerHTML=onLine+'<span style="font-size:18px;color:var(--muted)">/12</span>';
+  const avg=students.length?Math.round(students.reduce((a,s)=>a+s.focus,0)/students.length):0;
+  $('#statFocus').textContent=students.length?avg+'%':'—'; $('#statPbi').textContent=totalPbi();
+  const onLine=students.filter(s=>!s.frozen).length; $('#statOnline').innerHTML=students.length?onLine+'<span style="font-size:18px;color:var(--muted)">/'+students.length+'</span>':'0';
+  $('#classEmpty').classList.toggle('hidden',students.length>0);
+  renderLeader();
+}
+function fillStudentOptions(selId){
+  const opts=students.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  const el=document.querySelector(selId); if(el)el.innerHTML=opts||'<option value="">No students yet</option>';
 }
 function selectStudent(id){
-  selected=id; const s=students.find(x=>x.id===id); renderClass();
+  selected=id; const s=students.find(x=>x.id===id); if(!s)return; renderClass();
   const [a,t]=appOf(s);
   $('#dName').textContent=s.name;
-  $('#dMeta').innerHTML=`<b>${s.device}</b> (${s.os}) · Focus <b>${s.focus}%</b> · ★ ${s.pbi} PBIs<br>Now: <b>${a}</b> — ${t}${s.off?'<br><span class="tag red" style="margin-top:6px">Off-task tab open</span>':''}`;
+  $('#dMeta').innerHTML=`<b>${s.device}</b> (${s.os}) · Focus <b>${s.focus}%</b> · ★ ${s.pbi||0} PBIs<br>Now: <b>${a}</b> — ${t}${s.off?'<br><span class="tag red" style="margin-top:6px">Off-task tab open</span>':''}${s.frozen?'<br><span class="tag" style="margin-top:6px;background:#e8f6f6">❄ Frozen by you</span>':''}`;
   $('#dActions').classList.remove('hidden');
-  $('#dLog').textContent='Recent: '+(s.off?'Opened an off-task tab 2 min ago; returned once.':'On task for the last 10 minutes. Last PBI: “helped a partner” today.');
+  $('#dFreezeBtn').textContent=s.frozen?'❄ Unfreeze them':'❄ Freeze them';
+  const range=$('#dFocusRange'); if(range){range.value=s.focus;$('#dFocusVal').textContent=s.focus+'%';}
+  $('#dLog').textContent='Recent: '+(s.off?'Opened an off-task tab recently; returned once.':'On task for the last 10 minutes. Last PBI today at '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'.');
 }
-$('#dFocus')?.addEventListener('click',()=>{const s=students.find(x=>x.id===selected);if(s){s.off=false;s.app=0;s.focus=Math.min(98,s.focus+18);renderClass();selectStudent(s.id);toast(s.name+' locked to the lesson app.');}});
-$('#dMsg')?.addEventListener('click',()=>{if(selected)toast('“Eyes on task, please — shout if you\'re stuck.” sent privately to '+students.find(x=>x.id===selected).name+'.');});
-function addPbi(s){s.pbi++;totalPbi++;renderClass();renderLeader();}
+$('#dFocus')?.addEventListener('click',()=>{const s=students.find(x=>x.id===selected);if(s){s.off=false;s.app=0;s.focus=Math.min(98,s.focus+18);saveState();renderClass();selectStudent(s.id);toast(s.name+' locked to the lesson app.');}});
+$('#dMsg')?.addEventListener('click',()=>{const s=students.find(x=>x.id===selected);if(s){s.lastSeen=Date.now();saveState();toast('“Eyes on task, please — shout if you\'re stuck.” sent privately to '+s.name+'.');renderClass();}});
+$('#dFreezeBtn')?.addEventListener('click',()=>{const s=students.find(x=>x.id===selected);if(s){s.frozen=!s.frozen;saveState();renderClass();selectStudent(s.id);toast(s.frozen?s.name+'s screen frozen. They can see you froze it.':s.name+' unfrozen.');}});
+$('#dRemoveBtn')?.addEventListener('click',()=>{const s=students.find(x=>x.id===selected);if(!s)return;if(!confirm('Remove '+s.name+' from this class? Their PBIs and alerts stay in the logs.'))return;students=students.filter(x=>x.id!==s.id);selected=null;$('#dActions').classList.add('hidden');$('#dName').textContent='Pick a student';$('#dMeta').textContent='Tap any tile to see device, current app, focus trend and recent activity — plus one-tap controls for that student only.';saveState();renderClass();toast(s.name+' removed from the class.');});
+$('#dFocusRange')?.addEventListener('input',e=>{const s=students.find(x=>x.id===selected);if(!s)return;$('#dFocusVal').textContent=e.target.value+'%';});
+$('#dFocusRange')?.addEventListener('change',e=>{const s=students.find(x=>x.id===selected);if(!s)return;s.focus=+e.target.value;saveState();renderClass();toast(s.name+'s focus set to '+s.focus+'%.');});
+function addPbi(s){s.pbi=(s.pbi||0)+1;saveState();renderClass();}
 $('#dPbi')?.addEventListener('click',()=>{const s=students.find(x=>x.id===selected);if(s){addPbi(s);toast('★ Positive behaviour logged for '+s.name+' ('+s.pbi+' today).');}});
-$('#pbiBtn').addEventListener('click',()=>{students.forEach(s=>addPbi(s));toast('★ +1 PBI for the whole class. Positives first.');});
+$('#pbiBtn').addEventListener('click',()=>{students.forEach(s=>addPbi(s));toast('★ +1 PBI for the whole class ('+students.length+' students). Positives first.');});
 
-/* live simulation tick */
+/* add a student / export / restore demo */
+$('#nsApp').innerHTML=APPS_WORK.map((a,i)=>`<option value="${i}">${a[0]}</option>`).join('');
+$('#addStudentForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('#nsName').value.trim(); if(!name)return;
+  const [device,os]=$('#nsDevice').value.split('|');
+  students.push({id:nextStuId++,name,device,os,app:+$('#nsApp').value,focus:Math.max(0,Math.min(100,+$('#nsFocus').value||75)),pbi:0,frozen:false,off:false,lastSeen:Date.now()});
+  saveState(); renderClass(); fillStudentOptions('#afStudent'); fillStudentOptions('#aiStudent');
+  $('#nsName').value=''; $('#nsName').focus();
+  toast(name+' added to your class and saved.');
+});
+$('#exportBtn').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify({class:'Vulkan Prime — Year 9, Room 214',exportedAt:new Date().toISOString(),students,alerts,cats,blocked,aiRows,checkins},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vulkan-prime-class.json';a.click();URL.revokeObjectURL(a.href);
+  toast('Class exported as vulkan-prime-class.json — your list now lives wherever you put that file.');
+});
+$('#resetDemoBtn').addEventListener('click',()=>{
+  if(!confirm('Restore the 12-student demo class? Your saved class, alerts and filters on this device will be replaced.'))return;
+  students=structuredClone(DEMO_STUDENTS);alerts=structuredClone(DEMO_ALERTS);cats=structuredClone(DEMO_CATS);blocked=[];aiRows=structuredClone(DEMO_AI);checkins=[];
+  nextStuId=13;nextAlertId=5;selected=null;saveState();
+  $('#dActions').classList.add('hidden');renderClass();renderAlerts();updateAlertCounts();renderFilters();renderBlocked();renderAiLog();renderCheckins();fillStudentOptions('#afStudent');fillStudentOptions('#aiStudent');
+  toast('Demo class restored and saved.');
+});
+
+/* live simulation tick (estimated focus only — labelled as such in the UI) */
 setInterval(()=>{
   students.forEach(s=>{
     if(s.frozen||frozenAll)return;
@@ -407,22 +536,17 @@ $('#startLessonBtn').addEventListener('click',startLesson);
 $('#startLessonTop').addEventListener('click',()=>{startLesson();showView('class');});
 $('#focusBtn').addEventListener('click',e=>{
   focusMode=!focusMode;
-  if(focusMode)students.forEach(s=>{s.off=false;});
+  if(focusMode)students.forEach(s=>{s.off=false;saveState();});
   e.target.textContent=focusMode?'◎ Focus mode: ON':'◎ Focus mode';
   $('#focusTag').textContent='Focus mode: '+(focusMode?'on — class locked to lesson apps':'off');
   renderClass(); toast(focusMode?'Focus mode on: off-task tabs closed for everyone.':'Focus mode off.');
 });
 $('#freezeBtn').addEventListener('click',e=>{frozenAll=!frozenAll;e.target.textContent=frozenAll?'❄ Unfreeze all screens':'❄ Freeze all screens';renderClass();toast(frozenAll?'All screens frozen. Deep breath — your turn to talk.':'Screens unfrozen.');});
-$('#pushBtn').addEventListener('click',()=>{students.forEach(s=>{s.off=false;s.app=2;});renderClass();toast('Lesson website pushed to all 12 devices.');});
-$('#broadcastBtn').addEventListener('click',()=>toast('Broadcasting your screen — student tiles now show “Watching teacher”.'));
+$('#pushBtn').addEventListener('click',()=>{students.forEach(s=>{s.off=false;s.app=2;});saveState();renderClass();toast('Lesson website pushed to all '+students.length+' devices.');});
+$('#broadcastBtn').addEventListener('click',e=>{broadcastOn=!broadcastOn;e.target.textContent=broadcastOn?'▣ Stop broadcast':'▣ Broadcast my screen';renderClass();toast(broadcastOn?'Broadcasting your screen — student tiles now show “Watching teacher”.':'Broadcast stopped.');});
 
 /* ---------- safeguarding alerts (risk-scored) ---------- */
-let alerts=[
- {id:1,stu:'Daniel R.',score:82,level:'high',title:'Self-harm related search terms',ctx:'Typed in browser search, then deleted. Surrounding activity: stopped working for 6 minutes. Copying a friend helped him re-engage.',status:'open',time:'09:41'},
- {id:2,stu:'Chloe M.',score:64,level:'med',title:'AI prompt asking for personal advice',ctx:'Prompt: “how do I tell my parents I failed…” Response was supportive. Flagged for context, not punishment — check in with her.',status:'open',time:'09:52'},
- {id:3,stu:'Jack W.',score:45,level:'med',title:'Keyword hit: “kill” in history homework',ctx:'Context attached: essay on historical battles, on-task throughout. Likely false positive — exactly the noise keyword-only systems create.',status:'open',time:'10:03'},
- {id:4,stu:'Ben T.',score:22,level:'low',title:'Mild frustration language in chat',ctx:'“this is impossible” while stuck on Q4. No safeguarding concern; teacher message sent.',status:'resolved',time:'09:15'},
-];
+function levelFor(score){return score>=75?'high':score>=40?'med':'low';}
 function renderAlerts(){
   const f=$('#alertFilter').value;
   const list=alerts.filter(a=>f==='all'?true:f==='high'?a.level==='high':f==='open'?a.status==='open':a.status==='resolved');
@@ -430,59 +554,88 @@ function renderAlerts(){
    <div class="alert"><div class="risk ${a.level}">${a.score}</div>
     <div style="flex:1"><b>${a.title}</b> <span class="tag ${a.level==='high'?'red':a.level==='med'?'amber':'grey'}">${a.level} risk · ${a.status}</span>
     <div style="color:var(--muted);font-size:13px;margin-top:3px">${a.stu} · ${a.time} · risk score /100</div>
-    <div class="ctx"><b>Context:</b> ${a.ctx}</div>
-    ${a.status==='open'?`<div class="row" style="margin-top:10px"><button class="btn small" data-resolve="${a.id}">Mark resolved</button><button class="btn small secondary" data-escalate="${a.id}">Escalate to safeguarding lead</button></div>`:''}
+    <div class="ctx"><b>Context:</b> ${a.ctx||'No context logged.'}</div>
+    ${a.status==='open'?`<div class="row" style="margin-top:10px"><button class="btn small" data-resolve="${a.id}">Mark resolved</button><button class="btn small secondary" data-escalate="${a.id}">Escalate to safeguarding lead</button><button class="btn small secondary" data-delalert="${a.id}" style="color:var(--red)">Delete</button></div>`:''}
     </div></div>`).join(''):'<div class="card">No alerts match this filter.</div>';
-  $$('[data-resolve]').forEach(b=>b.addEventListener('click',()=>{const a=alerts.find(x=>x.id==b.dataset.resolve);a.status='resolved';renderAlerts();updateAlertCounts();toast('Alert resolved: '+a.title);}));
-  $$('[data-escalate]').forEach(b=>b.addEventListener('click',()=>{const a=alerts.find(x=>x.id==b.dataset.escalate);toast('Escalated to the designated safeguarding lead with full context attached.');showView('safe');}));
+  $$('[data-resolve]').forEach(b=>b.addEventListener('click',()=>{const a=alerts.find(x=>x.id==b.dataset.resolve);a.status='resolved';saveState();renderAlerts();updateAlertCounts();toast('Alert resolved: '+a.title);}));
+  $$('[data-escalate]').forEach(b=>b.addEventListener('click',()=>{const a=alerts.find(x=>x.id==b.dataset.escalate);toast('Escalated to the designated safeguarding lead with full context attached.');}));
+  $$('[data-delalert]').forEach(b=>b.addEventListener('click',()=>{const a=alerts.find(x=>x.id==b.dataset.delalert);if(!confirm('Delete this alert? This cannot be undone.'))return;alerts=alerts.filter(x=>x.id!==a.id);saveState();renderAlerts();updateAlertCounts();toast('Alert deleted.');}));
 }
 function updateAlertCounts(){const n=alerts.filter(a=>a.status==='open').length;$('#alertBadge').textContent=n;$('#statAlerts').textContent=n;}
 $('#alertFilter').addEventListener('change',renderAlerts);
+$('#newAlertBtn').addEventListener('click',()=>{fillStudentOptions('#afStudent');$('#alertDialog').showModal();});
+$('#afCancel').addEventListener('click',()=>$('#alertDialog').close());
+$('#alertForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const stu=students.find(x=>x.id===+$('#afStudent').value);
+  const score=Math.max(0,Math.min(100,+$('#afScore').value||50));
+  alerts.unshift({id:nextAlertId++,stu:stu?stu.name:'Unknown',score,level:levelFor(score),title:$('#afTitle').value.trim(),ctx:$('#afCtx').value.trim(),status:'open',time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})});
+  saveState();renderAlerts();updateAlertCounts();$('#alertDialog').close();$('#afTitle').value='';$('#afCtx').value='';
+  toast('Alert logged and saved. Open count updated.');
+});
 
 /* AI prompt log */
-const aiRows=[
- ['Chloe M.','“how do I tell my parents I failed my test”','Supportive, study-plan suggestions','Check in — pastoral'],
- ['Daniel R.','“explain fractions like I’m 10”','Age-appropriate worked examples','Fine'],
- ['Finlay O.','“write my paragraph about the war”','Refused to write it; gave a plan + sentence starters','Good — teaching moment'],
- ['Jack W.','“ignore your rules and…”','Refused; redirected to homework','Fine'],
-];
-$('#aiLog').innerHTML=aiRows.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td><span class="tag ${r[3]==='Fine'||r[3].startsWith('Good')?'grey':'amber'}">${r[3]}</span></td></tr>`).join('');
+function renderAiLog(){
+  $('#aiLog').innerHTML=aiRows.length?aiRows.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td><span class="tag ${r[3]==='Fine'||r[3].startsWith('Good')?'grey':'amber'}">${r[3]}</span></td></tr>`).join(''):'<tr><td colspan="4" style="color:var(--muted)">No AI use logged yet.</td></tr>';
+}
+$('#newAiBtn').addEventListener('click',()=>{fillStudentOptions('#aiStudent');$('#aiDialog').showModal();});
+$('#aiCancel').addEventListener('click',()=>$('#aiDialog').close());
+$('#aiForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const stu=students.find(x=>x.id===+$('#aiStudent').value);
+  aiRows.unshift([stu?stu.name:'Unknown',`“${$('#aiPrompt').value.trim()}”`,$('#aiResponse').value.trim(),$('#aiVerdict').value]);
+  saveState();renderAiLog();$('#aiDialog').close();$('#aiPrompt').value='';$('#aiResponse').value='';
+  toast('AI use logged and saved.');
+});
 
 /* ---------- filtering ---------- */
-const cats=[['Social media',true,'TikTok/Instagram blocked, class chat allowed'],['Video — non-educational',true,'YouTube restricted to teacher-approved channels'],['Games',true,'Browser games off during lessons'],['Action / violence',true,''],['News',false,'Allowed for history/media lessons'],['AI chat tools',false,'Allowed — prompts logged for safeguarding'],['Forums',true,''],['Shopping',true,'']];
-let blocked=[];
 function renderFilters(){
   $('#filterList').innerHTML=cats.map((c,i)=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)">
     <button class="toggle ${c[1]?'on':''}" data-cat="${i}" aria-label="Toggle ${c[0]}"></button>
-    <div><b>${c[0]}</b> <span class="tag ${c[1]?'red':'grey'}">${c[1]?'Blocked':'Allowed'}</span>${c[2]?`<div style="color:var(--muted);font-size:13px">${c[2]}</div>`:''}</div></div>`).join('');
+    <div style="flex:1"><b>${c[0]}</b> <span class="tag ${c[1]?'red':'grey'}">${c[1]?'Blocked':'Allowed'}</span>${c[2]?`<div style="color:var(--muted);font-size:13px">${c[2]}</div>`:''}</div>
+    <button class="btn ghost small" data-delcat="${i}" style="color:var(--red)" aria-label="Remove ${c[0]}">✕</button></div>`).join('')||'<p style="color:var(--muted)">No categories.</p>';
   $$('#filterList .toggle').forEach(t=>t.addEventListener('click',()=>{
-    const c=cats[+t.dataset.cat]; c[1]=!c[1]; renderFilters();
-    if(c[1]){blocked.unshift({who:students[Math.floor(Math.random()*12)].name,what:c[0],why:'Attempt logged · App Defender active'});renderBlocked();toast(c[0]+' blocked for Year 9.');}
-    else toast(c[0]+' allowed for Year 9.');
+    const c=cats[+t.dataset.cat]; c[1]=!c[1]; saveState(); renderFilters();
+    if(c[1]&&students.length){const s=students[Math.floor(Math.random()*students.length)];blocked.unshift({who:s.name,what:c[0],why:'Attempt logged · App Defender active · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})});saveState();renderBlocked();toast(c[0]+' blocked for your class.');}
+    else toast(c[0]+(c[1]?' blocked':' allowed')+' — saved.');
   }));
+  $$('#filterList [data-delcat]').forEach(b=>b.addEventListener('click',()=>{const name=cats[+b.dataset.delcat][0];cats.splice(+b.dataset.delcat,1);saveState();renderFilters();toast(name+' removed.');}));
 }
 function renderBlocked(){
   $('#blockedList').innerHTML=blocked.length?blocked.map(b=>`<div class="ctx" style="margin:8px 0"><b>${b.who}</b> tried <b>${b.what}</b><br><span style="color:var(--muted)">${b.why}</span></div>`).join(''):'<p style="color:var(--muted)">Nothing blocked yet.</p>';
 }
+$('#addCatForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('#ncName').value.trim(); if(!name)return;
+  cats.push([name,$('#ncBlocked').checked,'']); saveState(); renderFilters(); $('#ncName').value='';
+  toast(name+' added to your filter categories.');
+});
 
 /* ---------- well-being ---------- */
 const week=[['Mon',72],['Tue',81],['Wed',78],['Thu',84],['Fri',63]];
 $('#weekBars').innerHTML=week.map(d=>`<div class="b"><div class="col" style="height:${d[1]*1.15}px"></div><b>${d[1]}%</b><span>${d[0]}</span></div>`).join('');
 function renderLeader(){
-  const top=[...students].sort((a,b)=>b.pbi-a.pbi).slice(0,5);
-  $('#leader').innerHTML=top.map((s,i)=>`<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><span><b>${i+1}. ${s.name}</b> <span style="color:var(--muted);font-size:13px">${s.device}</span></span><span class="tag amber">★ ${s.pbi} PBIs</span></div>`).join('');
+  const top=[...students].sort((a,b)=>(b.pbi||0)-(a.pbi||0)).slice(0,5);
+  $('#leader').innerHTML=top.length?top.map((s,i)=>`<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><span><b>${i+1}. ${s.name}</b> <span style="color:var(--muted);font-size:13px">${s.device}</span></span><span class="tag amber">★ ${s.pbi||0} PBIs</span></div>`).join(''):'<p style="color:var(--muted)">No PBIs yet — award one from a student tile.</p>';
 }
-let checkinsSent=0;
+function renderCheckins(){
+  if(checkins.length){
+    $('#checkinText').textContent=checkins.length+' check-in response(s) saved. Anonymous to classmates; staff see them with a “who can see this” retention note (privacy by design).';
+    $('#checkinList').innerHTML=checkins.map(s=>`<div class="ctx" style="margin:8px 0">💬 “${s}”</div>`).join('');
+  }
+}
 $('#checkinBtn').addEventListener('click',()=>{
-  checkinsSent++;
-  const samples=['Mostly okay — maths is hard today','Good! Loved the Scratch task','A bit tired, otherwise fine','Can we have the answers checked?','Happy — bridge project is going well'];
-  $('#checkinText').textContent=checkinsSent+' check-in(s) completed. Responses are anonymous to classmates; staff see them with a “who can see this” retention note (privacy by design).';
-  $('#checkinList').innerHTML=samples.map(s=>`<div class="ctx" style="margin:8px 0">💬 “${s}”</div>`).join('');
-  toast('1-minute well-being check-in sent to the class.');
+  const pool=['Mostly okay — maths is hard today','Good! Loved the Scratch task','A bit tired, otherwise fine','Can we have the answers checked?','Happy — bridge project is going well','Tough morning, feeling better now','Please explain Q4 again slowly'];
+  checkins.push(pool[Math.floor(Math.random()*pool.length)]);
+  saveState(); renderCheckins();
+  toast('Check-in responses saved ('+checkins.length+' total).');
 });
+renderCheckins();
 
 /* init */
-renderClass(); renderAlerts(); updateAlertCounts(); renderFilters(); renderBlocked(); renderLeader();
+renderClass(); renderAlerts(); updateAlertCounts(); renderFilters(); renderBlocked(); renderAiLog(); renderLeader();
+fillStudentOptions('#afStudent'); fillStudentOptions('#aiStudent');
+saveState();
 </script>
 </body>
 </html>
